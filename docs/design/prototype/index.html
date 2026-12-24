@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cybersecurity Advisor prototype</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#main" id="skip">Skip to main content</a>
+
+<!-- Prototype controls. Not part of the product. -->
+<form class="proto" id="proto" aria-label="Prototype controls">
+  <p><strong>Prototype.</strong> Fernhollow Plumbing &amp; Heating is made up. All answers and risk levels are samples.</p>
+  <div class="proto-jump">
+    <label for="jump">Go to screen</label>
+    <select id="jump"></select>
+    <button type="submit">Go</button>
+  </div>
+</form>
+
+<header class="top" id="top"></header>
+<main id="main" tabindex="-1"><noscript><p class="wrap">This prototype needs JavaScript turned on.</p></noscript></main>
+<footer class="foot" id="foot">
+  <p>Risk levels are a judgment based on your own answers. This tool gives guidance based on NIST publications. It does not certify that you comply with any law or standard.</p>
+</footer>
+<nav class="tabs" id="tabs" aria-label="Main"></nav>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
