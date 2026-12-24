@@ -1,0 +1,17 @@
+.list > div {
+  display: grid;
+  gap: 0 var(--s5);
+  padding-block: var(--s2);
+  border-bottom: 1px solid var(--rule);
+}
+.list dt {
+  color: var(--ink-2);
+}
+.list dd {
+  overflow-wrap: anywhere;
+}
+@media (min-width: 48rem) {
+  .list > div {
+    grid-template-columns: 13rem 1fr;
+  }
+}

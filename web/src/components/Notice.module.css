@@ -1,0 +1,15 @@
+.notice {
+  padding: var(--s5);
+  border: 1px solid var(--rule);
+  border-left: 6px solid var(--green);
+  background: var(--paper);
+}
+.error {
+  border-left-color: var(--red);
+}
+.body {
+  margin-top: var(--s2);
+}
+.actions {
+  margin-top: var(--s5);
+}

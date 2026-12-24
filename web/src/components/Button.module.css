@@ -1,0 +1,56 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: var(--s2) var(--s5);
+  border: 2px solid var(--green);
+  border-radius: var(--radius);
+  background: var(--green);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.button:hover {
+  border-color: var(--green-dark);
+  background: var(--green-dark);
+  color: #fff;
+}
+.quiet {
+  background: var(--paper);
+  color: var(--green);
+}
+.quiet:hover {
+  background: var(--green-tint);
+  color: var(--green-dark);
+}
+.button:disabled,
+.button:disabled:hover {
+  border-color: var(--rule-strong);
+  background: var(--desk);
+  color: var(--ink-2);
+  cursor: default;
+}
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--green);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  cursor: pointer;
+}
+.link:hover {
+  color: var(--green-dark);
+  text-decoration-thickness: 2px;
+}
+.wide {
+  width: 100%;
+}

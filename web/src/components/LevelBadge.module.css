@@ -1,0 +1,34 @@
+.level {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  white-space: nowrap;
+}
+.large {
+  font-size: var(--text-h2);
+}
+.blocks {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 3px;
+}
+.blocks i {
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--ink);
+}
+.blocks i:nth-child(2) {
+  height: 15px;
+}
+.blocks i:nth-child(3) {
+  height: 21px;
+}
+.blocks .on {
+  background: var(--ink);
+}
+@media (forced-colors: active) {
+  .blocks .on {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}

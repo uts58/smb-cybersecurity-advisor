@@ -1,0 +1,25 @@
+.label {
+  display: block;
+  font-weight: 700;
+}
+.error {
+  color: var(--red);
+  font-weight: 600;
+}
+.control {
+  width: 100%;
+  min-height: 48px;
+  margin-top: var(--s2);
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: inherit;
+  font: inherit;
+}
+.control[aria-invalid="true"] {
+  border: 2px solid var(--red);
+}
+.short {
+  max-width: 9rem;
+}
