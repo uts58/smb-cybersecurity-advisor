@@ -1,6 +1,6 @@
 # 0001: Product architecture
 
-Status: **Proposed**, awaiting the founder. Written 2026-12-24. Nothing here is built yet.
+Status: **Accepted** by the founder on 2026-12-24. Written 2026-12-24. Nothing here is built yet.
 
 **Founder decisions, 2026-12-24:**
 
@@ -160,5 +160,5 @@ AI quality runs stay manual because they cost money. *Alternative:* run only the
 
 ## What the founder must decide
 
-1. **Accept this design?** I recommend yes.
-2. **Who is the second reviewer for the scoring rules?** I recommend someone outside the project who works in small-business security.
+1. **Accept this design?** Accepted on 2026-12-24.
+2. **Who is the second reviewer for the scoring rules?** Still to be chosen, before the rules are approved. I recommend someone outside the project who works in small-business security.
