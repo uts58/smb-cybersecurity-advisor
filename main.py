@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 
 @st.cache_resource
 def initialize_agent() -> MCPAgent:
-    with st.spinner("Starting MCP server and loading knowledge base..."):
+    with st.spinner("Connecting to the MCP server..."):
         return MCPAgent()
 
 

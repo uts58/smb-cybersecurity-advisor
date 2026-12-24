@@ -4,8 +4,8 @@
 # Copy this file to evaluate a different model. Rows already present in
 # results_path are skipped, so use a new path (or delete the file) to re-run.
 run_name: default
-# To override the app's settings, add an `embedding:` section with `model`
-# and/or `chroma_collection`, or add `model` under `llm`.
+# To override the app's settings, add an `embedding:` section with `model`, or add
+# `model` under `llm`. Load the NIST library for another embedding model first.
 llm:
   temperature: 0.1
 # Optional. Some reasoning models need vendor-specific request options to return

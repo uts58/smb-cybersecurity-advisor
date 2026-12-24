@@ -6,7 +6,7 @@ from agent.agent import MCPAgent
 def main():
     os.environ["TOKENIZERS_PARALLELISM"] = "false"
 
-    print("Starting MCP server and loading knowledge base...")
+    print("Connecting to the MCP server...")
     agent = MCPAgent()
     print("Agent ready. Type 'exit' to quit.\n")
 
