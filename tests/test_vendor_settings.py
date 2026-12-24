@@ -1,28 +1,21 @@
 import pytest
 
-from agent.config import GROQ_BASE_URL, Settings as AgentSettings
+from agent.config import Settings as AgentSettings
 from mcp_server.config import Settings as KBSettings
 from vendor import ConfigError, make_endpoint
 
 
-def test_chat_defaults_to_groq(monkeypatch):
-    monkeypatch.setenv("LLM_API_KEY", "k")
-    chat = AgentSettings().chat_endpoint()
-    assert (chat.base_url, chat.model) == (GROQ_BASE_URL, "openai/gpt-oss-120b")
+def test_there_is_no_default_chat_vendor():
+    s = AgentSettings()
+    assert (s.llm_base_url, s.llm_api_key.get_secret_value(), s.llm_model) == ("", "", "")
 
 
-def test_groq_api_key_still_works(monkeypatch):
-    monkeypatch.setenv("GROQ_API_KEY", "old")
-    monkeypatch.setenv("LLM_API_KEY", "")  # as copied from .env.example
-    assert AgentSettings().chat_endpoint().api_key.get_secret_value() == "old"
-    monkeypatch.setenv("LLM_API_KEY", "new")
-    assert AgentSettings().chat_endpoint().api_key.get_secret_value() == "new"
-
-
-def test_groq_api_key_is_not_sent_to_another_vendor(monkeypatch):
-    monkeypatch.setenv("GROQ_API_KEY", "old")
-    monkeypatch.setenv("LLM_BASE_URL", "https://api.groq.com.example.com/v1")
-    with pytest.raises(ConfigError, match="LLM_API_KEY is not set"):
+@pytest.mark.parametrize("missing", ["LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL"])
+def test_missing_chat_setting_is_named(monkeypatch, missing):
+    for name in ("LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL"):
+        # Empty, as copied from .env.example.
+        monkeypatch.setenv(name, "" if name == missing else "https://vendor.example/v1")
+    with pytest.raises(ConfigError, match=f"^{missing} is not set"):
         AgentSettings().chat_endpoint()
 
 
@@ -48,7 +41,8 @@ def test_bad_url_is_rejected():
 
 def test_keys_do_not_show_when_printed(monkeypatch):
     monkeypatch.setenv("LLM_API_KEY", "hunter2")
-    monkeypatch.setenv("GROQ_API_KEY", "hunter2")
+    monkeypatch.setenv("LLM_BASE_URL", "https://vendor.example/v1")
+    monkeypatch.setenv("LLM_MODEL", "m")
     settings = AgentSettings()
     assert "hunter2" not in repr(settings) + repr(settings.chat_endpoint())
 

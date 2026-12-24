@@ -55,7 +55,6 @@ services:
       - LLM_BASE_URL
       - LLM_API_KEY
       - LLM_MODEL
-      - GROQ_API_KEY
       - PROMPT_VERSION
     volumes:
       - chat_history:/app/data/chat_history

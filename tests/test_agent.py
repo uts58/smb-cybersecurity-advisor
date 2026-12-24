@@ -91,13 +91,12 @@ def test_chat_error_does_not_show_the_key(vendor, mcp_server):
     assert "chat-key" not in str(e.value)
 
 
-def test_missing_key_stops_the_agent():
-    with pytest.raises(ConfigError, match="LLM_API_KEY is not set"):
+def test_missing_settings_stop_the_agent():
+    with pytest.raises(ConfigError, match="LLM_BASE_URL is not set"):
         MCPAgent()
 
 
 def test_unreachable_mcp_server_is_explained(monkeypatch):
-    monkeypatch.setenv("LLM_API_KEY", "k")
     monkeypatch.setenv("MCP_SERVER_URL", "http://127.0.0.1:9/mcp")
     with pytest.raises(ConnectionError, match="Could not reach the MCP server"):
-        MCPAgent()
+        MCPAgent(make_endpoint("LLM", "https://vendor.example/v1", "k", "m"))

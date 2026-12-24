@@ -1,51 +1,65 @@
+import asyncio
 import json
 
 import pytest
 
 from eval import run_ragas
-from eval.run_ragas import EvalSettings, answer_endpoint, judge_endpoint, kb_settings
+from eval.run_ragas import EvalSettings, answer_endpoint, kb_settings
 from vendor import ConfigError
 
 CFG = run_ragas.load_config(run_ragas.ROOT / "eval" / "configs" / "default.yaml")
 
 
-def test_default_judge_is_not_the_default_answer_model():
-    s = EvalSettings(groq_api_key="k")
-    assert judge_endpoint(CFG, s).model != answer_endpoint(CFG, s).model
+JUDGE = ("JUDGE_LLM_BASE_URL", "JUDGE_LLM_API_KEY", "JUDGE_LLM_MODEL")
 
 
-def test_judge_key_order():
-    def key(**kw):
-        return judge_endpoint(CFG, EvalSettings(**kw)).api_key.get_secret_value()
+@pytest.mark.parametrize("missing", JUDGE)
+def test_missing_judge_setting_is_named(monkeypatch, missing):
+    # The chat settings must not stand in for the judge's.
+    for name in ("LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL"):
+        monkeypatch.setenv(name, "https://chat.example/v1")
+    for name in set(JUDGE) - {missing}:
+        monkeypatch.setenv(name, "https://judge.example/v1")
+    with pytest.raises(ConfigError, match=f"^{missing} is not set"):
+        EvalSettings().judge_endpoint()
 
-    assert key(judge_api_key="judge", llm_api_key="chat") == "judge"
-    assert key(llm_api_key="chat") == "chat"
-    assert key(groq_api_key="groq") == "groq"
-    with pytest.raises(ConfigError, match="JUDGE_API_KEY is not set"):
-        key(llm_api_key="chat", llm_base_url="https://other.example/v1")
+
+def test_run_stops_when_judge_and_answer_models_match(monkeypatch):
+    for prefix in ("LLM", "JUDGE_LLM", "EMBEDDING"):
+        monkeypatch.setenv(f"{prefix}_BASE_URL", "https://vendor.example/v1")
+        monkeypatch.setenv(f"{prefix}_API_KEY", "k")
+        monkeypatch.setenv(f"{prefix}_MODEL", "same-model")
+    path = run_ragas.ROOT / "eval" / "configs" / "default.yaml"
+    with pytest.raises(SystemExit, match="pick another judge"):
+        asyncio.run(run_ragas.run_eval(path))
 
 
 def test_config_can_override_models():
     cfg = {**CFG, "llm": {"model": "a"}, "embedding": {"model": "b"}}
-    assert answer_endpoint(cfg, EvalSettings(llm_api_key="k")).model == "a"
+    assert answer_endpoint(cfg, EvalSettings(llm_base_url="https://x/v1", llm_api_key="k")).model == "a"
     assert kb_settings(cfg).embedding_model == "b"
 
 
-def test_judge_request_reaches_the_vendor(vendor):
+@pytest.mark.parametrize("extra_body", [None, {"option_name": "value"}])
+def test_judge_request_reaches_the_vendor(vendor, monkeypatch, extra_body):
     from pydantic import BaseModel
 
     class Verdict(BaseModel):
         ok: bool
 
-    cfg = {**CFG, "judge": {**CFG["judge"], "base_url": vendor.base_url}}
+    for name, value in zip(JUDGE, (vendor.base_url, "judge-key", "judge-model")):
+        monkeypatch.setenv(name, value)
+    cfg = {**CFG, "judge": {"extra_body": extra_body}} if extra_body else CFG
     vendor.chat_replies = [{"content": '{"ok": true}'}]
-    judge = judge_endpoint(cfg, EvalSettings(judge_api_key="judge-key"))
+    judge = EvalSettings().judge_endpoint()
     assert run_ragas.build_judge_llm(cfg, judge).generate("Judge this", Verdict).ok
     (sent,) = vendor.requests
     assert sent["key"] == "judge-key"
-    assert sent["body"]["model"] == CFG["judge"]["model"]
+    assert sent["body"]["model"] == "judge-model"
     assert sent["body"]["max_tokens"] == 8192
-    assert sent["body"]["reasoning_format"] == "hidden"
+    assert sent["body"].get("option_name") == ("value" if extra_body else None)
+    standard = {"model", "messages", "max_tokens", "temperature", "top_p", "response_format"}
+    assert sent["body"].keys() - {"option_name"} <= standard
 
 
 def test_results_from_other_models_are_not_mixed(tmp_path):

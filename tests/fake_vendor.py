@@ -6,7 +6,7 @@ import threading
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-# Fields that Groq answers with a 400: https://console.groq.com/docs/openai
+# Optional fields that some vendors answer with a 400, so the app should not send them.
 _REJECTED = {"logprobs", "logit_bias", "top_logprobs"}
 
 
