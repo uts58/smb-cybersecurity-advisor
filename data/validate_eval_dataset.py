@@ -20,7 +20,7 @@ REQUIRED_KEYS = {
 ENUMS = {
     "category": {"knowledge", "application"},
     "difficulty": {"easy", "medium", "hard"},
-    "source_doc": {"NIST CSF 2.0", "NIST SP 800-53 Rev 5", "CIS Controls v8"},
+    "source_doc": {"NIST CSF 2.0", "NIST SP 800-53 Rev 5"},
     "generated_by": {"human", "llm-verified"},
 }
 

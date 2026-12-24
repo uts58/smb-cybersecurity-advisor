@@ -1,7 +1,7 @@
 [project]
 name = "smb-cybersecurity-advisor"
 version = "0.1.0"
-description = "AI cybersecurity advisor for small and mid-sized businesses (SMBs), grounded in NIST CSF 2.0, NIST SP 800-53 and CIS Controls v8."
+description = "AI cybersecurity advisor for small and mid-sized businesses (SMBs), grounded in NIST CSF 2.0 and NIST SP 800-53."
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [

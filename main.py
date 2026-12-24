@@ -46,7 +46,7 @@ def main():
         st.header("️🛡️ Cybersecurity Advisor for Small Business")
         st.markdown("""
         This AI agent helps with:
-        - 🔒 NIST/CIS security controls
+        - 🔒 NIST security controls
         - 💰 IT budget calculations
         - 📊 Risk assessment (ALE, ROSI)
         - 🎯 Security recommendations

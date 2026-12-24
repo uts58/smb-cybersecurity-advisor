@@ -3,8 +3,8 @@ message: "If you reference this project, please cite it as below."
 title: "Cybersecurity Advisor for Small Business"
 abstract: >-
   An AI-powered cybersecurity advisor for small and mid-sized businesses.
-  Combines retrieval-augmented generation (RAG) over NIST CSF 2.0,
-  NIST SP 800-53, and CIS Controls v8 with a tool-using ReAct agent
+  Combines retrieval-augmented generation (RAG) over NIST CSF 2.0
+  and NIST SP 800-53 with a tool-using ReAct agent
   for risk math, IT budget estimation, and ROSI/ALE/SLE analysis.
   Exposes tools over a Model Context Protocol (MCP) HTTP server.
 authors:
@@ -28,7 +28,6 @@ keywords:
   - cybersecurity
   - nist-csf
   - nist-800-53
-  - cis-controls
   - risk-management
   - ragas
   - langfuse
