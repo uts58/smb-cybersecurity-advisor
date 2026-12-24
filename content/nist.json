@@ -1,0 +1,78 @@
+{
+  "status": "DRAFT",
+  "version": "0.1.0",
+  "about": "The only place control names are kept. Every ID used in the other files must be here. Names were copied from NIST's published catalogs and checked on 2026-12-24; none is withdrawn.",
+  "catalogs": {
+    "csf": {
+      "name": "NIST Cybersecurity Framework 2.0",
+      "checked_against": "https://github.com/usnistgov/oscal-content/tree/main/nist.gov/CSF/v2.0"
+    },
+    "sp800_53": {
+      "name": "NIST SP 800-53 Rev. 5 (release 5.2.0)",
+      "checked_against": "https://github.com/usnistgov/oscal-content/tree/main/nist.gov/SP800-53/rev5"
+    }
+  },
+  "sources": {
+    "cswp50": {
+      "name": "NIST CSWP 50, Small Business Cybersecurity: Non-Employer Firms (November 2, 2026)",
+      "url": "https://doi.org/10.6028/NIST.CSWP.50"
+    },
+    "sp800-30": {
+      "name": "NIST SP 800-30 Rev. 1, Guide for Conducting Risk Assessments (September 2012)",
+      "url": "https://doi.org/10.6028/NIST.SP.800-30r1"
+    }
+  },
+  "csf": {
+    "DE.CM-03": "Personnel activity and technology usage are monitored to find potentially adverse events",
+    "DE.CM-09": "Computing hardware and software, runtime environments, and their data are monitored to find potentially adverse events",
+    "GV.OC-03": "Legal, regulatory, and contractual requirements regarding cybersecurity - including privacy and civil liberties obligations - are understood and managed",
+    "GV.SC-07": "The risks posed by a supplier, their products and services, and other third parties are understood, recorded, prioritized, assessed, responded to, and monitored over the course of the relationship",
+    "GV.SC-10": "Cybersecurity supply chain risk management plans include provisions for activities that occur after the conclusion of a partnership or service agreement",
+    "ID.AM-07": "Inventories of data and corresponding metadata for designated data types are maintained",
+    "ID.AM-08": "Systems, hardware, software, services, and data are managed throughout their life cycles",
+    "ID.IM-01": "Improvements are identified from evaluations",
+    "ID.IM-04": "Incident response plans and other cybersecurity plans that affect operations are established, communicated, maintained, and improved",
+    "PR.AA-01": "Identities and credentials for authorized users, services, and hardware are managed by the organization",
+    "PR.AA-03": "Users, services, and hardware are authenticated",
+    "PR.AA-05": "Access permissions, entitlements, and authorizations are defined in a policy, managed, enforced, and reviewed, and incorporate the principles of least privilege and separation of duties",
+    "PR.AT-01": "Personnel are provided with awareness and training so that they possess the knowledge and skills to perform general tasks with cybersecurity risks in mind",
+    "PR.DS-01": "The confidentiality, integrity, and availability of data-at-rest are protected",
+    "PR.DS-11": "Backups of data are created, protected, maintained, and tested",
+    "PR.PS-02": "Software is maintained, replaced, and removed commensurate with risk"
+  },
+  "sp800_53": {
+    "AC-2": "Account Management",
+    "AC-2(3)": "Account Management | Disable Accounts",
+    "AC-3(2)": "Access Enforcement | Dual Authorization",
+    "AC-5": "Separation of Duties",
+    "AC-6": "Least Privilege",
+    "AC-11": "Device Lock",
+    "AC-19": "Access Control for Mobile Devices",
+    "AT-2": "Literacy Training and Awareness",
+    "AT-2(3)": "Literacy Training and Awareness | Social Engineering and Mining",
+    "CA-2": "Control Assessments",
+    "CP-9": "System Backup",
+    "CP-9(1)": "System Backup | Testing for Reliability and Integrity",
+    "CP-9(3)": "System Backup | Separate Storage for Critical Information",
+    "IA-2": "Identification and Authentication (Organizational Users)",
+    "IA-2(1)": "Identification and Authentication (Organizational Users) | Multi-factor Authentication to Privileged Accounts",
+    "IA-2(2)": "Identification and Authentication (Organizational Users) | Multi-factor Authentication to Non-privileged Accounts",
+    "IA-5": "Authenticator Management",
+    "IA-5(1)": "Authenticator Management | Password-based Authentication",
+    "IA-5(18)": "Authenticator Management | Password Managers",
+    "IR-7": "Incident Response Assistance",
+    "IR-8": "Incident Response Plan",
+    "MP-6(8)": "Media Sanitization | Remote Purging or Wiping of Information",
+    "PS-4": "Personnel Termination",
+    "PS-7": "External Personnel Security",
+    "SA-9": "External System Services",
+    "SA-22": "Unsupported System Components",
+    "SC-28": "Protection of Information at Rest",
+    "SC-28(1)": "Protection of Information at Rest | Cryptographic Protection",
+    "SI-2": "Flaw Remediation",
+    "SI-3": "Malicious Code Protection",
+    "SI-4": "System Monitoring",
+    "SI-12(1)": "Information Management and Retention | Limit Personally Identifiable Information Elements",
+    "SI-12(3)": "Information Management and Retention | Information Disposal"
+  }
+}

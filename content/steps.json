@@ -1,0 +1,146 @@
+{
+  "status": "DRAFT",
+  "version": "0.1.0",
+  "about": "A step is shown when any condition under show_if matches. order_by puts steps in a fixed order. Cost is a rough label for a small business, by judgment. people limits a step to businesses of that size.",
+  "order_by": ["highest current level among the risks it lowers", "help, high first", "effort_hours, least first", "cost, cheapest first", "order"],
+  "groups": {
+    "this_month": { "text": "This month", "size": 4 },
+    "three_months": { "text": "Next three months", "size": 5 },
+    "year": { "text": "Within a year" },
+    "rule": "Steps that lower only Low risks go in 'Within a year'. Of the rest, the first four are 'This month', the next five 'Next three months', and any others 'Within a year'."
+  },
+  "steps": [
+    {
+      "id": "call_first", "order": 1, "name": "Call before you pay new bank details",
+      "in_place": "New bank details are checked by phone before paying",
+      "show_if": [{ "bank_changes": ["never_happens", "reply", "pay"] }],
+      "risks": ["invoice"], "help": "high", "effort": "1 hour", "effort_hours": 1, "cost": "free", "who": "You",
+      "how": ["Make it a rule: any new or changed bank details get a phone call first.", "Use a number you already had, never the one in the email.", "Do the same for urgent requests for money or gift cards."],
+      "csf": ["PR.AT-01"], "sp800_53": ["AT-2(3)"], "source": "cswp50"
+    },
+    {
+      "id": "second_person", "order": 2, "name": "Have a second person approve large payments", "people": "team",
+      "in_place": "A second person approves large payments",
+      "show_if": [{ "payment_check": ["sometimes", "one_person"] }],
+      "risks": ["invoice"], "help": "high", "effort": "1 hour", "effort_hours": 1, "cost": "free", "who": "You",
+      "how": ["Pick the amount that would hurt to lose.", "Above it, two people say yes before the money goes.", "Ask your bank if it can require two approvals."],
+      "csf": ["PR.AA-05"], "sp800_53": ["AC-3(2)", "AC-5"], "source": "judgment"
+    },
+    {
+      "id": "payment_alerts", "order": 3, "name": "Turn on payment alerts at your bank", "people": "solo",
+      "in_place": "The bank sends an alert for each payment",
+      "show_if": [{ "payment_check": ["sometimes", "one_person"] }],
+      "risks": ["invoice"], "help": "medium", "effort": "1 hour", "effort_hours": 1, "cost": "free", "who": "You",
+      "how": ["Ask your bank for a text or email each time money goes out.", "Wait a day before sending any large payment to someone new.", "Keep the bank's fraud number with your list of who to call."],
+      "csf": ["DE.CM-03"], "sp800_53": ["SI-4"], "source": "cswp50"
+    },
+    {
+      "id": "second_step", "order": 4, "name": "Turn on a second sign-in step for everyone",
+      "in_place": "A second sign-in step for everyone",
+      "show_if": [{ "second_step": ["some", "none"] }],
+      "risks": ["email"], "help": "high", "effort": "3 hours", "effort_hours": 3, "cost": "free", "who": "You",
+      "how": ["Start with email, then the bank, then accounting software.", "Look for \"two-step\" or \"2-step\" in each one's security settings. If it offers a passkey, choose that.", "Do it with each person, so nobody gets locked out."],
+      "csf": ["PR.AA-03"], "sp800_53": ["IA-2(1)", "IA-2(2)"], "source": "cswp50"
+    },
+    {
+      "id": "updates", "order": 5, "name": "Set every device to update itself",
+      "in_place": "Automatic updates on every device",
+      "show_if": [{ "updates": ["some", "no"] }],
+      "risks": ["locked"], "help": "high", "effort": "2 hours", "effort_hours": 2, "cost": "free", "who": "You",
+      "how": ["Turn on automatic updates on each computer, phone and tablet.", "Plan to replace anything too old to get updates."],
+      "csf": ["PR.PS-02"], "sp800_53": ["SI-2", "SA-22"], "source": "cswp50"
+    },
+    {
+      "id": "backup", "order": 6, "name": "Keep a separate copy of your files, and test it",
+      "in_place": "A separate, tested copy of business files",
+      "show_if": [{ "copy": ["same_place", "partial", "none"] }],
+      "risks": ["locked"], "help": "high", "effort": "Half a day", "effort_hours": 4, "cost": "medium", "who": "IT helper",
+      "how": ["Pick a backup service that keeps old versions and has its own sign-in.", "Set it to run every night.", "Get one folder back as a test, then repeat twice a year."],
+      "csf": ["PR.DS-11"], "sp800_53": ["CP-9", "CP-9(1)", "CP-9(3)"], "source": "cswp50"
+    },
+    {
+      "id": "test_copy", "order": 7, "name": "Try getting a folder back from your copy",
+      "in_place": "Getting files back from the copy was tested in the last year",
+      "show_if": [{ "copy": ["separate"], "copy_test": ["long_ago", "never"] }],
+      "risks": ["locked"], "help": "medium", "effort": "1 hour", "effort_hours": 1, "cost": "free", "who": "You",
+      "how": ["Pick one folder and restore it to a different place.", "Open a few files to check they work.", "Put a reminder in your calendar to repeat it twice a year."],
+      "csf": ["PR.DS-11"], "sp800_53": ["CP-9(1)"], "source": "cswp50"
+    },
+    {
+      "id": "virus", "order": 8, "name": "Turn on virus protection and check it monthly",
+      "in_place": "Virus protection on work computers, checked by a person",
+      "show_if": [{ "virus": ["unchecked", "none"] }],
+      "risks": ["locked"], "help": "medium", "effort": "1 hour", "effort_hours": 1, "cost": "free", "who": "You",
+      "how": ["Turn on the protection built into Windows or your Mac.", "Once a month, check each computer says it is on and up to date."],
+      "csf": ["DE.CM-09"], "sp800_53": ["SI-3"], "source": "cswp50"
+    },
+    {
+      "id": "lock_devices", "order": 9, "name": "Lock every phone and laptop, and be able to erase them",
+      "in_place": "Every phone and laptop locks and can be erased",
+      "show_if": [{ "device_lock": ["some_open", "open"] }],
+      "risks": ["lost"], "help": "high", "effort": "3 hours", "effort_hours": 3, "cost": "low", "who": "You",
+      "how": ["Turn on a PIN, face or fingerprint lock on every device.", "On laptops, also turn on disk encryption, so files can't be read by removing the drive.", "Set up a tool that can erase a lost device from afar."],
+      "csf": ["PR.DS-01"], "sp800_53": ["AC-11", "AC-19", "SC-28(1)", "MP-6(8)"], "source": "cswp50"
+    },
+    {
+      "id": "who_to_call", "order": 10, "name": "Write down who to call",
+      "in_place": "A written list of who to call in an emergency",
+      "show_if": [{ "who_to_call": ["in_mind", "no"] }],
+      "risks": ["invoice", "locked", "lost", "leaver"], "help": "medium", "effort": "1 hour", "effort_hours": 1, "cost": "free", "who": "You",
+      "how": ["One page: IT helper, bank fraud line, insurer, lawyer.", "Print it. You may not be able to open a file that day."],
+      "csf": ["ID.IM-04"], "sp800_53": ["IR-7", "IR-8"], "source": "cswp50"
+    },
+    {
+      "id": "training", "order": 11, "name": "Learn to spot a fake email",
+      "in_place": "Everyone shown how to spot fake emails",
+      "show_if": [{ "fake_email": ["some", "no"] }],
+      "risks": ["invoice", "locked", "email"], "help": "medium", "effort": "30 minutes, twice a year", "effort_hours": 1, "cost": "free", "who": "You",
+      "how": ["Watch a short free video together. If you work alone, watch it yourself.", "Agree on one person to ask when a message looks odd."],
+      "csf": ["PR.AT-01"], "sp800_53": ["AT-2", "AT-2(3)"], "source": "cswp50"
+    },
+    {
+      "id": "close_accounts", "order": 12, "name": "Close old accounts",
+      "in_place": "Access is removed when people leave",
+      "show_if": [{ "leavers": ["week", "when_remember"] }],
+      "risks": ["leaver"], "help": "high", "effort": "2 hours", "effort_hours": 2, "cost": "free", "who": "You",
+      "how": ["List who can sign in to each work app and remove anyone who has left.", "Change any password they knew.", "Add \"turn off access\" to your last-day checklist."],
+      "csf": ["PR.AA-05"], "sp800_53": ["AC-2", "AC-2(3)", "PS-4"], "source": "cswp50"
+    },
+    {
+      "id": "helper_access", "order": 13, "name": "Check what outside helpers can reach",
+      "in_place": "Outside helpers can reach only what they need",
+      "show_if": [{ "helpers": ["uncertain"] }],
+      "risks": ["leaver"], "help": "medium", "effort": "2 hours", "effort_hours": 2, "cost": "free", "who": "You",
+      "how": ["Ask each helper what they can sign in to.", "Give each their own sign-in with a second step, not a shared one.", "Remove what they don't need, and everything when the work ends."],
+      "csf": ["GV.SC-07", "GV.SC-10", "PR.AA-05"], "sp800_53": ["AC-6", "PS-7", "SA-9"], "source": "cswp50"
+    },
+    {
+      "id": "password_manager", "order": 14, "name": "Give each person their own passwords, in a password manager",
+      "in_place": "Work passwords kept in a password manager",
+      "show_if": [{ "passwords": ["memory", "shared"] }],
+      "risks": ["email", "leaver"], "help": "medium", "effort": "Half a day", "effort_hours": 4, "cost": "low", "who": "You",
+      "how": ["Pick one password manager for the business.", "Give each person their own sign-in instead of sharing one.", "Let it make a new, long password for email, bank and accounting first."],
+      "csf": ["PR.AA-01", "PR.AA-03"], "sp800_53": ["IA-5(1)", "IA-5(18)"], "source": "cswp50"
+    },
+    {
+      "id": "keep_less", "order": 15, "name": "Get rid of sensitive details you no longer need",
+      "in_place": "Sensitive details are deleted when no longer needed",
+      "show_if": [{ "data_kept": ["card", "id_number", "health"] }],
+      "risks": ["email", "lost", "leaver"], "help": "low", "effort": "Half a day", "effort_hours": 4, "cost": "free", "who": "You",
+      "how": ["List where you keep card, ID or health details, including old emails.", "Check how long you must keep them before deleting anything.", "Delete what you no longer need."],
+      "csf": ["ID.AM-07", "ID.AM-08"], "sp800_53": ["SI-12(1)", "SI-12(3)"], "source": "cswp50"
+    },
+    {
+      "id": "review", "order": 16, "name": "Have an IT professional check your setup",
+      "in_place": "Setup checked by an IT professional",
+      "show_if_level": "high", "always_last": true,
+      "risks": ["invoice", "locked", "email", "lost", "leaver"], "help": "low", "effort": "One day", "effort_hours": 8, "cost": "high", "who": "IT helper",
+      "how": ["Do this after the steps above, so the check finds new problems and not known ones."],
+      "csf": ["ID.IM-01"], "sp800_53": ["CA-2"], "source": "judgment"
+    }
+  ],
+  "keep_going": {
+    "show": "When every risk is Low, in place of an urgent plan.",
+    "text": ["Try getting a folder back from your copy twice a year.", "When someone leaves, turn off their access that day.", "Do this check-up again in a year, or when something big changes."]
+  }
+}
