@@ -67,11 +67,16 @@ smb-cybersecurity-advisor/
 │   ├── server.py             # MCP server
 │   ├── embedding.py          # Calls the embedding vendor
 │   ├── knowledge_base.py     # Loads the knowledge base into ChromaDB and searches it
+│   ├── passages.py           # Reads the passage file, its version and citations
 │   └── tools/                # Calculator and search tools
 ├── helper/
 │   └── helper.py             # Output rendering and text sanitization
 ├── data/
-│   ├── knowledge_base.jsonl  # NIST knowledge base, 1,165 chunks (JSONL format)
+│   ├── knowledge_base.jsonl  # NIST knowledge base, 1,186 passages (generated)
+│   ├── nist_controls.json    # Every valid control ID and name (generated)
+│   ├── nist_prose.jsonl      # Introductory passages from NIST's PDFs
+│   ├── build_knowledge_base.py # Builds the two generated files from NIST's catalogs
+│   ├── SOURCES.md            # Source versions, terms of use, how the text was prepared
 │   ├── eval_dataset.jsonl    # Original 18 Q&A pairs, including calculator questions
 │   ├── eval_dataset_v2.jsonl # 51 RAG Q&A pairs, used by the default eval
 │   └── eval_runs/            # Per-question eval results
@@ -146,7 +151,7 @@ LANGFUSE_S3_SECRET_KEY=miniosecret
 
 Chat, embeddings and the eval judge are set separately, so they can come from different vendors. No vendor is built in. Each base URL is the part before `/chat/completions` or `/embeddings`. `EMBEDDING_MODEL` must match your vendor's own name for the model, because vendors name Qwen3 Embedding 8B differently.
 
-The knowledge base is loaded once for each embedding model, into a ChromaDB collection named after that model. Changing `EMBEDDING_MODEL` loads it again into a new collection and leaves the old one in place. If you set `CHROMA_COLLECTION` yourself, the MCP server refuses to start on a collection made with a different model.
+The knowledge base is loaded once for each embedding model and each version of the passages, into a ChromaDB collection named after both. Changing `EMBEDDING_MODEL`, or upgrading to a release with different passages, loads it again into a new collection and leaves the old one in place. If you set `CHROMA_COLLECTION` yourself, the MCP server refuses to start on a collection made with a different model or version.
 
 If your vendor rejects large requests, lower `EMBEDDING_BATCH_SIZE` (default 32 passages per request).
 
@@ -155,6 +160,8 @@ If your vendor rejects large requests, lower `EMBEDDING_BATCH_SIZE` (default 32 
 - Set `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL` for your chat vendor. `GROQ_API_KEY` is no longer read, so remove it.
 - Add `EMBEDDING_BASE_URL` and `EMBEDDING_API_KEY` to `.env`, plus `EMBEDDING_MODEL` if your vendor uses another name. `TEI_URL` and `TEI_MODEL` are no longer read.
 - If you set `CHROMA_COLLECTION`, remove it or give it a new name.
+- The passages changed, so the first start sends all of them to your embedding vendor again, about 300,000 tokens. The old collection is no longer used but stays on disk.
+- If you set `PROMPT_VERSION=v1`, remove it. `v2` is the default and tells the agent to cite control IDs and names.
 - Start with `docker compose up -d --build --remove-orphans`, which also removes the old embedding container. Its `tei_cache` volume is no longer used. If you run Langfuse, pass both files, or this command removes its containers too: `docker compose -f docker-compose.yml -f docker-compose.langfuse.yml up -d --build --remove-orphans`.
 
 ---
@@ -175,7 +182,7 @@ docker compose up -d
 docker compose -f docker-compose.yml -f docker-compose.langfuse.yml up -d
 ```
 
-The first start sends all 1,165 passages to your embedding vendor, which the vendor bills for. The MCP server accepts connections, and the app starts, only once every passage is stored. If loading is interrupted, start again and it continues where it stopped. Follow it with `docker compose logs -f mcp-server`.
+The first start sends all 1,186 passages to your embedding vendor, about 300,000 tokens, which the vendor bills for. The MCP server accepts connections, and the app starts, only once every passage is stored. If loading is interrupted, start again and it continues where it stopped. Follow it with `docker compose logs -f mcp-server`.
 
 | Service | URL | Credentials | Compose file |
 |---------|-----|-------------|--------------|
@@ -289,11 +296,27 @@ uv run python -m mcp_server
 
 ---
 
+## Knowledge Base
+
+The advisor searches 1,186 passages of NIST text:
+
+| Framework | Passages |
+|---|---|
+| NIST CSF 2.0 | 6 Functions, 22 Categories, 106 Subcategories, 10 introductory sections |
+| NIST SP 800-53 Rev 5 (release 5.2.0) | 20 families, 300 controls, 714 control enhancements, 2 introductory sections |
+| NIST SP 1299, the CSF 2.0 overview guide | 6 sections |
+
+Each passage carries its framework, control ID and name, or a section label if it is introductory text. Search results include these in a `cite_as` field, and the agent is told to cite only passages it retrieved.
+
+Code that refers to controls should check them against `data/nist_controls.json`, which lists every valid ID and name, and withdrawn ones separately. Sources and terms of use are in [data/SOURCES.md](data/SOURCES.md).
+
+---
+
 ## Available Tools
 
 | Tool | Description |
 |------|-------------|
-| `retrieve_cyber_context` | Semantic search over the NIST knowledge base |
+| `retrieve_cyber_context` | Semantic search over the NIST knowledge base, with the control ID and name of each result |
 | `calc_it_budget` | Estimate IT budget (~1.47% of revenue) |
 | `calc_sle` | Single Loss Expectancy (Asset Value × Exposure Factor) |
 | `calc_aro` | Annual Rate of Occurrence |
@@ -346,7 +369,7 @@ Each saved row records the models used, and a run refuses to continue a file mad
 
 ### Latest results
 
-There is no current baseline. The knowledge base now contains NIST documents only, which changes what retrieval returns, so scores from before that change do not describe the current system. A NIST-only baseline is pending.
+There is no current baseline. The knowledge base now contains NIST documents only, with one passage per control, which changes what retrieval returns, so scores from before that change do not describe the current system. A NIST-only baseline is pending.
 
 `data/eval_runs/pre_nist_only_partial.json` holds 36 of the 75 rows from the previous run, kept for reference. It is not a baseline: the other rows were removed, so its averages should not be compared with a new run. `data/eval_results_v1.json` holds 11 rows of an older run for the same reason.
 
@@ -356,10 +379,12 @@ Record the baseline by running the eval above, checking that all 51 questions we
 
 Both the agent's system prompt and the eval-time RAG prompt live in `prompts.py` as a versioned registry. The agent picks its active version from `Settings.prompt_version` (env: `PROMPT_VERSION`); the eval harness reads `prompt_version` from its config. Every Langfuse trace is tagged with `prompt_version` as metadata, so you can filter runs by version in the Langfuse UI to compare quality across prompt revisions.
 
-To A/B a new prompt: add a `v2` entry to `AGENT_SYSTEM` and/or `EVAL_RAG` in `prompts.py`, copy `eval/configs/default.yaml` to `eval/configs/prompt_v2.yaml`, set `prompt_version: v2` and a new `results_path` in the copy, then:
+The current version is `v2`, which adds rules for citing sources.
+
+To A/B a new prompt: add a `v3` entry to `AGENT_SYSTEM` and/or `EVAL_RAG` in `prompts.py`, copy `eval/configs/default.yaml` to `eval/configs/prompt_v3.yaml`, set `prompt_version: v3` and a new `results_path` in the copy, then:
 
 ```bash
-uv run python -m eval.run_ragas --config eval/configs/prompt_v2.yaml
+uv run python -m eval.run_ragas --config eval/configs/prompt_v3.yaml
 uv run python eval/summarize.py
 ```
 
@@ -373,7 +398,7 @@ uv run python eval/summarize.py
 | `LLM_API_KEY is not set` (or another setting) | Add the named setting to `.env` or export it in your shell |
 | MCP server fails to start | Run `docker compose logs mcp-server`; it names the missing setting or shows the embedding vendor's error |
 | `Knowledge base load stopped at ...` | Fix the vendor error shown, then start again to continue |
-| `Collection ... was made with embedding model ...` | Unset `CHROMA_COLLECTION` or give it a new name |
+| `Collection ... was made with embedding model ...` or `holds a different version ...` | Unset `CHROMA_COLLECTION` or give it a new name |
 | Slow first run | The knowledge base is being loaded; later starts skip this |
 | Agent can't reach MCP server | Check that the MCP server has finished loading, then `MCP_SERVER_URL` in `.env` — default is `http://localhost:8001/mcp` |
 | Langfuse login fails | Wipe both Postgres and ClickHouse volumes and restart: `docker compose down && docker volume rm smb-cybersecurity-advisor_langfuse_db smb-cybersecurity-advisor_langfuse_clickhouse && docker compose up -d` |

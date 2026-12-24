@@ -18,4 +18,4 @@ llm:
 dataset: data/eval_dataset_v2.jsonl
 top_k: 5
 results_path: data/eval_runs/default.json
-prompt_version: v1
+prompt_version: v2

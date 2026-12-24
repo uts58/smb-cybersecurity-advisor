@@ -8,7 +8,7 @@
 |---|---|---|
 | 1 | Chat and embeddings from any OpenAI-compatible vendor, with a new quality baseline | In progress |
 | 2 | Design and [technical plan](decisions/0001-product-architecture.md) | Done: technical plan accepted, design approved |
-| 3 | Full NIST CSF 2.0, and control names on every source | Next |
+| 3 | Full NIST CSF 2.0, and control names on every source | Done |
 | 4 | First complete piece: sign in, short check-up, top risks | In progress: database and API skeleton |
 | 5 | Action plan, report, chat with history and own-AI settings; then retire Streamlit | Planned |
 | Later | Progress tracking, repeat check-ups, IT provider accounts | Not scheduled |
