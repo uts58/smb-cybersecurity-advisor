@@ -1,5 +1,6 @@
 import asyncio
 import json
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -68,3 +69,26 @@ def test_results_from_other_models_are_not_mixed(tmp_path):
     assert run_ragas.load_done_ids(path, {"answer": "a"}) == {"q1"}
     with pytest.raises(SystemExit, match="results_path"):
         run_ragas.load_done_ids(path, {"answer": "b"})
+
+
+def test_limit_stops_a_trial_and_the_next_run_continues(vendor, monkeypatch, tmp_path):
+    config = tmp_path / "trial.yaml"
+    config.write_text(
+        json.dumps({**CFG, "results_path": str(tmp_path / "trial.json")}), encoding="utf-8"
+    )
+    for prefix in ("LLM", "JUDGE_LLM", "EMBEDDING"):
+        monkeypatch.setenv(f"{prefix}_BASE_URL", vendor.base_url)
+        monkeypatch.setenv(f"{prefix}_API_KEY", "k")
+        monkeypatch.setenv(f"{prefix}_MODEL", prefix)
+    monkeypatch.setattr(run_ragas, "connect", lambda s: MagicMock())
+    scored = []
+
+    async def score(row, *args):
+        scored.append(row["id"])
+        return {"id": row["id"], "faithfulness": 1, "context_recall": 1, "answer_relevancy": 1}
+
+    monkeypatch.setattr(run_ragas, "score_one", score)
+    asyncio.run(run_ragas.run_eval(config, limit=3))
+    assert len(scored) == 3
+    asyncio.run(run_ragas.run_eval(config))
+    assert len(scored) == len(set(scored)) == 51

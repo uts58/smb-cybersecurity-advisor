@@ -19,6 +19,7 @@ class EmbeddingClient:
 
     def __init__(self, endpoint: Endpoint, batch_size: int = 32) -> None:
         self.model = endpoint.model
+        self.base_url = endpoint.base_url
         self.batch_size = batch_size
         self._endpoint = endpoint
         self._client = OpenAI(

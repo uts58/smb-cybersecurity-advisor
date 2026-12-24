@@ -3,8 +3,8 @@ import json
 
 from mcp.server.fastmcp import Context, FastMCP
 
-from ..knowledge_base import KnowledgeBase
-from ..passages import citation
+from nist_search.passages import citation
+from nist_search.search import KnowledgeBase
 
 
 def register(mcp: FastMCP) -> None:

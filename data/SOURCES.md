@@ -39,4 +39,4 @@ Republished courtesy of the National Institute of Standards and Technology. NIST
 2. Run `python data/build_knowledge_base.py`. It needs no packages.
 3. Run `python data/validate_eval_dataset.py` and the tests. The tests hold the expected counts.
 
-Any change to the passages makes each install load them all again on its next start.
+Any change to the passages makes each install send them all to its embedding vendor again on its next start.

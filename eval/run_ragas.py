@@ -5,7 +5,7 @@ Uses the modern ``ragas.metrics.collections`` per-row ``.ascore()`` pattern.
 Writes per-row results incrementally so a rate-limit interruption is
 resumable: rows whose ``id`` is already in the results file are skipped.
 
-Requires: ChromaDB, the same ``LLM_*`` and ``EMBEDDING_*`` settings as the app,
+Requires: the NIST library loaded in the app database, the same ``LLM_*`` and ``EMBEDDING_*`` settings as the app,
 and ``JUDGE_LLM_*`` settings for the judge.
 """
 
@@ -36,8 +36,9 @@ import prompts  # noqa: E402
 from agent.agent import build_chat_model  # noqa: E402
 from agent.config import Settings as AgentSettings  # noqa: E402
 from mcp_server.config import Settings as KBSettings  # noqa: E402
-from mcp_server.embedding import EmbeddingClient  # noqa: E402
-from mcp_server.knowledge_base import KnowledgeBaseError, init_knowledge_base  # noqa: E402
+from mcp_server.database import connect  # noqa: E402
+from nist_search.embedding import EmbeddingClient  # noqa: E402
+from nist_search.search import KnowledgeBaseError  # noqa: E402
 from vendor import ConfigError, Endpoint, make_endpoint  # noqa: E402
 
 
@@ -122,11 +123,7 @@ def append_row(results_path: Path, row: dict) -> None:
 def kb_settings(cfg: dict) -> KBSettings:
     """The app's embedding settings, with any overrides from the config."""
     emb_cfg = cfg.get("embedding") or {}
-    overrides = {
-        "embedding_model": emb_cfg.get("model"),
-        "chroma_collection": emb_cfg.get("chroma_collection"),
-    }
-    return KBSettings(**{k: v for k, v in overrides.items() if v})
+    return KBSettings(**({"embedding_model": emb_cfg["model"]} if emb_cfg.get("model") else {}))
 
 
 def answer_endpoint(cfg: dict, s: EvalSettings) -> Endpoint:
@@ -178,7 +175,9 @@ async def score_one(row, kb, gen_llm, rag_prompt, faith, recall, relevancy, top_
     }
 
 
-async def run_eval(cfg_path: Path, *, dry_run: bool = False) -> None:
+async def run_eval(
+    cfg_path: Path, *, dry_run: bool = False, limit: int | None = None
+) -> None:
     cfg = load_config(cfg_path)
     if dry_run:
         print(f"Config: {cfg_path}")
@@ -209,8 +208,8 @@ async def run_eval(cfg_path: Path, *, dry_run: bool = False) -> None:
     print(f"Results path  : {results_path}")
 
     try:
-        kb = init_knowledge_base(kb_s)
-    except (KnowledgeBaseError, ConnectionError) as e:
+        kb = connect(kb_s)
+    except (ConfigError, KnowledgeBaseError) as e:
         sys.exit(str(e))
     gen_llm = build_chat_model(answerer, (cfg.get("llm") or {}).get("temperature", 0.1))
     judge_llm = build_judge_llm(cfg, judge)
@@ -224,7 +223,7 @@ async def run_eval(cfg_path: Path, *, dry_run: bool = False) -> None:
     eval_set = load_eval_set(dataset_path)
     rag_rows = [r for r in eval_set if r.get("category") in ("knowledge", "application")]
 
-    todo = [r for r in rag_rows if r["id"] not in done]
+    todo = [r for r in rag_rows if r["id"] not in done][:limit]
     print(f"RAG questions : {len(rag_rows)} total, {len(done)} done, {len(todo)} to run\n")
 
     top_k = cfg.get("top_k", 5)
@@ -257,12 +256,20 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Print the resolved config and exit without contacting any service",
     )
-    return p.parse_args()
+    p.add_argument(
+        "--limit",
+        type=int,
+        help="Score at most this many questions, then stop. Run again to continue",
+    )
+    args = p.parse_args()
+    if args.limit is not None and args.limit < 1:
+        p.error("--limit must be at least 1")
+    return args
 
 
 def main() -> None:
     args = parse_args()
-    asyncio.run(run_eval(Path(args.config).resolve(), dry_run=args.dry_run))
+    asyncio.run(run_eval(Path(args.config).resolve(), dry_run=args.dry_run, limit=args.limit))
 
 
 if __name__ == "__main__":

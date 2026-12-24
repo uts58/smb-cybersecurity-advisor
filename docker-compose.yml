@@ -15,14 +15,21 @@ x-keycloak-db: &keycloak-db
   KEYCLOAK_DB_SSLMODE: ${KEYCLOAK_DB_SSLMODE:-prefer}
 
 services:
-  chroma:
-    image: chromadb/chroma:1.5.9
-    ports:
-      - "127.0.0.1:8000:8000"
-    volumes:
-      - chroma_data:/data
+  # Runs once and exits: stores the NIST passages, or skips if nothing is missing
+  nist-load:
+    build: .
+    command: python -m nist_search.load
     environment:
-      - IS_PERSISTENT=TRUE
+      <<: *app-db
+      # Empty: passed through from .env or the shell only if set there
+      EMBEDDING_BASE_URL:
+      EMBEDDING_API_KEY:
+      EMBEDDING_MODEL:
+      EMBEDDING_BATCH_SIZE:
+      KB_PATH:
+    depends_on:
+      api-migrate:
+        condition: service_completed_successfully
     networks:
       - cyber-net
 
@@ -32,19 +39,22 @@ services:
     ports:
       - "127.0.0.1:8001:8001"
     environment:
-      - CHROMA_HOST=chroma
-      - CHROMA_PORT=8000
       - MCP_PORT=8001
+      # Its own login, never the app's: it has no sign-in, so it must not reach customer data
+      - MCP_DB_USER=${MCP_DB_USER:-mcp_reader}
+      - MCP_DB_PASSWORD=${MCP_DB_PASSWORD:-read-public-nist-text}
+      - APP_DB_HOST=${APP_DB_HOST:-postgres}
+      - APP_DB_PORT=${APP_DB_PORT:-5432}
+      - APP_DB_NAME=${APP_DB_NAME:-app}
+      - APP_DB_SSLMODE=${APP_DB_SSLMODE:-prefer}
       # No value: passed through from .env or the shell only if set there
       - EMBEDDING_BASE_URL
       - EMBEDDING_API_KEY
       - EMBEDDING_MODEL
-      - EMBEDDING_BATCH_SIZE
-      - CHROMA_COLLECTION
       - KB_PATH
     depends_on:
-      chroma:
-        condition: service_started
+      nist-load:
+        condition: service_completed_successfully
     networks:
       - cyber-net
     healthcheck:
@@ -52,17 +62,13 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
-      # The port opens once the knowledge base is loaded. The first load makes
-      # about 40 calls to the embedding vendor, more slowly if rate limited.
-      start_period: 600s
+      start_period: 60s
 
   app:
     build: .
     ports:
       - "8501:8501"
     environment:
-      - CHROMA_HOST=chroma
-      - CHROMA_PORT=8000
       - MCP_SERVER_URL=http://mcp-server:8001/mcp
       - LANGFUSE_HOST=http://langfuse-server:3000
       - LANGFUSE_PUBLIC_KEY=${LANGFUSE_PUBLIC_KEY:-}
@@ -87,6 +93,8 @@ services:
       - "127.0.0.1:${POSTGRES_PORT:-5442}:5432"
     environment:
       <<: [*app-db, *keycloak-db]
+      MCP_DB_USER: ${MCP_DB_USER:-mcp_reader}
+      MCP_DB_PASSWORD: ${MCP_DB_PASSWORD:-read-public-nist-text}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env, see .env.example}
     volumes:
       # From PostgreSQL 18 the volume goes here, not in the data folder below it
@@ -212,6 +220,5 @@ networks:
     driver: bridge
 
 volumes:
-  chroma_data:
   chat_history:
   postgres_data:

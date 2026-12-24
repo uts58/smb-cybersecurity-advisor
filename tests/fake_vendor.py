@@ -2,9 +2,13 @@
 
 import hashlib
 import json
+import re
+import sys
 import threading
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+import numpy as np
 
 # Optional fields that some vendors answer with a 400, so the app should not send them.
 _REJECTED = {"logprobs", "logit_bias", "top_logprobs"}
@@ -14,8 +18,22 @@ def fake_vector(text: str) -> list[float]:
     return [b / 255 for b in hashlib.sha256(text.encode()).digest()[:8]]
 
 
+def word_vector(text: str, size: int = 4096) -> list[float]:
+    """As long as a real vector, and closer for texts that share more words.
+
+    A little noise, fixed for each text, fills every position and avoids ties.
+    """
+    seed = int.from_bytes(hashlib.sha256(text.encode()).digest()[:8])
+    vector = np.random.default_rng(seed).normal(0, 0.02, size)
+    for word in re.findall(r"\w+", text.lower()):
+        h = int.from_bytes(hashlib.sha256(word.encode()).digest()[:8])
+        vector[h % size] += 1 if h >> 63 else -1
+    return vector.round(5).tolist()
+
+
 class FakeVendor:
     def __init__(self) -> None:
+        self.embed = fake_vector
         self.requests: list[dict] = []
         self.chat_replies: list[dict] = []  # assistant messages, used in order
         self.errors: list[tuple[int, str]] = []  # (status, message), used first
@@ -32,7 +50,7 @@ class FakeVendor:
             return 401, {"error": {"message": f"Bad key {request['key']}"}}
         if request["path"] == "/v1/embeddings":
             data = [
-                {"object": "embedding", "index": i, "embedding": fake_vector(t)}
+                {"object": "embedding", "index": i, "embedding": self.embed(t)}
                 for i, t in enumerate(body["input"])
             ]
             # Reversed, because only `index` says which input a vector is for.
@@ -54,7 +72,7 @@ class FakeVendor:
 
 
 @contextmanager
-def fake_vendor():
+def fake_vendor(host: str = "127.0.0.1", port: int = 0):
     vendor = FakeVendor()
 
     class Handler(BaseHTTPRequestHandler):
@@ -74,7 +92,7 @@ def fake_vendor():
         def log_message(self, *args):
             pass
 
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    server = ThreadingHTTPServer((host, port), Handler)
     vendor.base_url = f"http://127.0.0.1:{server.server_port}/v1"
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
@@ -82,3 +100,9 @@ def fake_vendor():
     finally:
         server.shutdown()
         server.server_close()
+
+
+if __name__ == "__main__":  # for CI: python -m tests.fake_vendor PORT
+    with fake_vendor("0.0.0.0", int(sys.argv[1])) as v:
+        v.embed = word_vector
+        threading.Event().wait()

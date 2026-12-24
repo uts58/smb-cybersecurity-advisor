@@ -17,7 +17,7 @@
 
 - A Next.js website replaces Streamlit once it can do the job.
 - Keycloak handles sign-in, and one PostgreSQL server holds two databases: one for Keycloak, one for the app.
-- pgvector replaces ChromaDB, so the NIST search will live in the app database. It moves in its own task; until then ChromaDB stays.
+- The NIST search lives in the app database, using pgvector.
 - The existing Python agent, MCP server and NIST search stay, behind an API. In the app, calculators are in chat only.
 - Built-in AI settings come from the env file. Users can override the chat model with their own URL, key and model name.
 - The embedding model, Qwen3 Embedding 8B from a vendor, is one setting for the whole install.

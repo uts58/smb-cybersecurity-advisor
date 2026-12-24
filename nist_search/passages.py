@@ -5,12 +5,16 @@ import json
 from pathlib import Path
 
 
+# What a passage can hold, and the matching columns of the nist_passages table.
+FIELDS = ("id", "framework", "kind", "control_id", "name", "section", "text")
+
+
 class PassageFileError(RuntimeError):
     """The passage file is missing or cannot be used."""
 
 
 def load_passages(path: str) -> list[dict]:
-    """One dict per passage, each with a unique ``id`` and its ``text``."""
+    """One dict per passage, each with a unique ``id``, its ``framework`` and ``text``."""
     try:
         lines = Path(path).read_text(encoding="utf-8").splitlines()
     except FileNotFoundError:
@@ -19,6 +23,12 @@ def load_passages(path: str) -> list[dict]:
     ids = {p.get("id") for p in passages}
     if not passages or None in ids or len(ids) != len(passages):
         raise PassageFileError(f"Every passage in {path!r} needs an 'id' of its own")
+    for p in passages:
+        if not (p.get("framework") and p.get("text")) or not p.keys() <= set(FIELDS):
+            raise PassageFileError(
+                f"Passage {p['id']!r} in {path!r} needs a framework and text, and may "
+                f"have only these fields: {', '.join(FIELDS)}"
+            )
     return passages
 
 

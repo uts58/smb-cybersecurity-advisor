@@ -228,6 +228,7 @@ td, th { padding: var(--s2) var(--s4) var(--s2) 0; border-bottom: 1px solid var(
 .paper header h2 { font-size: 1.75rem; }
 .paper h3 { margin-top: var(--s6); }
 .paper table { width: 100%; font-size: .9375rem; }
+.paper .id { white-space: nowrap; }
 .paper .sample { background: var(--canary); width: fit-content; padding: 0 .5em; font-weight: 700; }
 .paper .fine { border-top: 1px solid var(--rule); padding-top: var(--s4); font-size: .9375rem; color: var(--ink-2); }
 

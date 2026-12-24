@@ -3,16 +3,17 @@ from contextlib import asynccontextmanager
 
 from mcp.server.fastmcp import FastMCP
 
+from nist_search.search import KnowledgeBase
+
 from .config import Settings
-from .knowledge_base import KnowledgeBase
 from .tools import calculators, retrieval
 
 
 def create_app(settings: Settings, kb: KnowledgeBase) -> FastMCP:
-    """Build the server around a loaded knowledge base.
+    """Build the server around an open knowledge base.
 
     FastMCP enters the lifespan once per client session, not once per process, so
-    the loading must happen before this.
+    the knowledge base is opened before this.
     """
 
     @asynccontextmanager

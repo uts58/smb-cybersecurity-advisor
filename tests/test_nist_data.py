@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from mcp_server.passages import citation, load_passages
+from nist_search.passages import citation, load_passages
 
 DATA = Path(__file__).resolve().parents[1] / "data"
 CSF, SP53 = "NIST CSF 2.0", "NIST SP 800-53 Rev 5"

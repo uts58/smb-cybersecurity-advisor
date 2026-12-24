@@ -4,7 +4,7 @@ The Next.js website for the security check-up. It has the approved design's comp
 
 ## Run it
 
-You need Node.js 22.12 or newer, on an even-numbered release.
+You need Node.js 22 (22.22.2 or newer) or Node.js 24 (24.15 or newer).
 
 ```sh
 cd web
@@ -32,6 +32,8 @@ npm run test:browser
 ```
 
 `npm run test:browser` builds the site, then starts it on ports 3181 (production) and 3182 (development). It checks accessibility with axe, keyboard use, page width at 320, 390, 768 and 1280px, and the security headers. Screenshots go to `test-results/`.
+
+GitHub runs all of these on every pull request and every push to `main` (`.github/workflows/web.yml`). If a browser test fails there, the run keeps the screenshots for 5 days as `browser-test-results`.
 
 To run the production build yourself: `npm run build`, then `npm start`.
 

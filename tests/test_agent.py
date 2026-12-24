@@ -8,13 +8,14 @@ import uvicorn
 
 from agent.agent import MCPAgent
 from mcp_server.config import Settings
-from mcp_server.knowledge_base import init_knowledge_base
 from mcp_server.server import create_app
+from nist_search.load import load
+from nist_search.search import open_knowledge_base
 from vendor import ConfigError, make_endpoint
 
 
 @pytest.fixture
-def mcp_server(vendor, chroma, tmp_path, monkeypatch):
+def mcp_server(vendor, library, tmp_path, monkeypatch):
     """The real MCP server on a free port, with embeddings from the fake vendor."""
     kb = tmp_path / "kb.jsonl"
     passage = {
@@ -35,7 +36,9 @@ def mcp_server(vendor, chroma, tmp_path, monkeypatch):
         kb_path=str(kb),
         mcp_port=port,
     )
-    app = create_app(settings, init_knowledge_base(settings)).streamable_http_app()
+    load(settings, library.app)
+    kb = open_knowledge_base(settings, library.reader)
+    app = create_app(settings, kb).streamable_http_app()
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
