@@ -1,8 +1,8 @@
 # Design spec
 
-**Approved by the founder on 2026-12-24.** The check-up questions and the scoring (risk levels and step order) are still drafts.
+**Approved by the founder on 2026-12-24.** The check-up questions and the scoring (risk levels and step order) are still drafts. They live in [`content/`](../../content/REVIEW.md), which wins if this page disagrees.
 
-Open `prototype/index.html` by double-clicking it. The dark strip at the top is a prototype control: use "Go to screen" to see every screen and state. The business is made up and every answer and risk level is a sample.
+Open `prototype/index.html` by double-clicking it. The dark strip at the top is a prototype control: use "Go to screen" to see every screen and state. The business is made up. Its answers are samples, and its results are what the rules in `content/` give for them. They don't change if you change an answer, except that choosing "Just me" in setup shows the plan for someone who works alone.
 
 ## Idea
 
@@ -10,33 +10,33 @@ It should feel like a good home inspection report: plain findings, the reason fo
 
 ## Flow
 
-Welcome → sign-in (Keycloak) → setup → 15 questions → check answers → risks → plan → report. Home always offers the next useful action. Chat ("Ask") sits beside this flow and is never required.
+Welcome → sign-in (Keycloak) → setup → up to 15 questions → check answers → risks → plan → report. Home always offers the next useful action. Chat ("Ask") sits beside this flow and is never required.
 
 | Screen | Its job |
 |---|---|
 | Welcome | Say what you get and how long it takes. |
 | Sign-in | Keycloak pages with our theme: sign in, create account, second step. The app shows a short hand-off page. |
-| Setup | Four facts. No revenue or budget. |
-| Check-up | One question per page, with why we ask. Each answer saves on "Next". Resume from Home. |
-| Risks | Top five as High, Medium or Low, with the answers behind each level and what a "not sure" leaves open. |
-| Plan | Steps in order of risk lowered for the effort, grouped by when. NIST control inside "How to do it". |
+| Setup | Business name, and "Just me" or "Two or more" people. No revenue or budget. |
+| Check-up | One question per page, with why we ask. Each answer saves on "Next". Resume from Home. Skipped questions aren't shown or counted. |
+| Risks | Top five as High, Medium or Low, with the answers behind each level, what a "not sure" was counted as, and whether finding out could change the level. |
+| Plan | Steps for the highest risks first, then most help, least effort and lowest cost, grouped by when. NIST control inside "How to do it". |
 | Report | Choose the reader, preview, download PDF. See "Client report" below. |
 | Ask | Answers with sources, and past chats. |
-| Settings | Account, business facts, "Use your own AI" under Advanced. |
+| Settings | Account, the two setup facts, "Use your own AI" under Advanced. |
 
 Questions are in [checkup-questions.md](checkup-questions.md).
 
 ## Risk levels
 
-A level combines how likely something is with how much harm it would do. Draft rule, for the Product Manager to confirm:
+A level combines how likely something is with how much harm it would do. The draft rules are in `content/rules.json`, explained in [REVIEW.md](../../content/REVIEW.md). They combine like this, following NIST SP 800-30, Table I-2:
 
 | | Low harm | Medium harm | High harm |
 |---|---|---|---|
 | **Likely: High** | Low | Medium | High |
-| **Likely: Medium** | Low | Medium | High |
-| **Likely: Low** | Low | Low | Medium |
+| **Likely: Medium** | Low | Medium | Medium |
+| **Likely: Low** | Low | Low | Low |
 
-Fixed rules should set levels and step order, not the AI, so the same answers always give the same result. There are no money figures anywhere. "Cost" on a plan step is only free, low, medium or high. The existing calculators are used through chat, with numbers the owner supplies.
+Fixed rules set levels and step order, not the AI, so the same answers always give the same result. There are no money figures anywhere. "Cost" on a plan step is only free, low, medium or high. The existing calculators are used through chat, with numbers the owner supplies.
 
 ## Client report
 
