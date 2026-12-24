@@ -20,7 +20,7 @@ async def _lifespan(server: FastMCP) -> AsyncIterator[dict]:
 def create_app() -> FastMCP:
     settings = Settings()
     app = FastMCP(
-        "resilio-tools",
+        "smb-cybersecurity-advisor",
         host="0.0.0.0",
         port=settings.mcp_port,
         lifespan=_lifespan,

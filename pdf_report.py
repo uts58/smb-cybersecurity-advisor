@@ -10,7 +10,7 @@ def generate_report(session_id: str, messages: list[dict]) -> bytes:
 
     # Header
     pdf.set_font("Helvetica", "B", 16)
-    pdf.cell(0, 10, "Cyber Resilience Assessment Report", new_x="LMARGIN", new_y="NEXT", align="C")
+    pdf.cell(0, 10, "Cybersecurity Assessment Report", new_x="LMARGIN", new_y="NEXT", align="C")
     pdf.set_font("Helvetica", size=9)
     ts = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     pdf.cell(0, 6, f"Session: {session_id}  |  Generated: {ts}", new_x="LMARGIN", new_y="NEXT", align="C")

@@ -35,7 +35,7 @@ class MCPAgent:
         )
         client = MultiServerMCPClient(
             {
-                "resilio-tools": {
+                "smb-cybersecurity-advisor": {
                     "url": s.mcp_server_url,
                     "transport": "streamable_http",
                 }

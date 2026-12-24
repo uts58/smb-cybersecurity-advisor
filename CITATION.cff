@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you reference this project, please cite it as below."
-title: "Resilio: AI Cybersecurity Agent for SMBs"
+title: "Cybersecurity Advisor for Small Business"
 abstract: >-
   An AI-powered cybersecurity advisor for small and mid-sized businesses.
   Combines retrieval-augmented generation (RAG) over NIST CSF 2.0,
@@ -13,8 +13,8 @@ authors:
     alias: uts58
 type: software
 license: MIT
-repository-code: "https://github.com/uts58/resilio"
-url: "https://github.com/uts58/resilio"
+repository-code: "https://github.com/uts58/smb-cybersecurity-advisor"
+url: "https://github.com/uts58/smb-cybersecurity-advisor"
 keywords:
   - artificial-intelligence
   - llm

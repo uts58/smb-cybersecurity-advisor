@@ -99,13 +99,13 @@ services:
       - ENCRYPTION_KEY=${LANGFUSE_ENCRYPTION_KEY:-0000000000000000000000000000000000000000000000000000000000000000}
       - NEXTAUTH_URL=http://localhost:3000
       - TELEMETRY_ENABLED=false
-      - LANGFUSE_INIT_ORG_ID=resilio-org
-      - LANGFUSE_INIT_ORG_NAME=resilio
-      - LANGFUSE_INIT_PROJECT_ID=resilio-project
-      - LANGFUSE_INIT_PROJECT_NAME=resilio
-      - LANGFUSE_INIT_PROJECT_PUBLIC_KEY=${LANGFUSE_PUBLIC_KEY:-pk-lf-resilio-local}
-      - LANGFUSE_INIT_PROJECT_SECRET_KEY=${LANGFUSE_SECRET_KEY:-sk-lf-resilio-local}
-      - LANGFUSE_INIT_USER_EMAIL=${LANGFUSE_USER_EMAIL:-admin@resilio.local}
+      - LANGFUSE_INIT_ORG_ID=smb-cybersecurity-advisor-org
+      - LANGFUSE_INIT_ORG_NAME=smb-cybersecurity-advisor
+      - LANGFUSE_INIT_PROJECT_ID=smb-cybersecurity-advisor-project
+      - LANGFUSE_INIT_PROJECT_NAME=smb-cybersecurity-advisor
+      - LANGFUSE_INIT_PROJECT_PUBLIC_KEY=${LANGFUSE_PUBLIC_KEY:-pk-lf-smb-cybersecurity-advisor-local}
+      - LANGFUSE_INIT_PROJECT_SECRET_KEY=${LANGFUSE_SECRET_KEY:-sk-lf-smb-cybersecurity-advisor-local}
+      - LANGFUSE_INIT_USER_EMAIL=${LANGFUSE_USER_EMAIL:-admin@smb-cybersecurity-advisor.local}
       - LANGFUSE_INIT_USER_NAME=admin
       - LANGFUSE_INIT_USER_PASSWORD=${LANGFUSE_USER_PASSWORD:-changeme123}
     depends_on:

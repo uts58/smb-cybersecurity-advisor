@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "resilio-tools": {
+    "smb-cybersecurity-advisor": {
       "url": "http://localhost:8001/mcp",
       "transport": "streamable-http"
     }

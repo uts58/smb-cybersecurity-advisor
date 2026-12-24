@@ -1,8 +1,8 @@
-# Cyber Resilience AI Agent
+# Cybersecurity Advisor for Small Business
 
-![Resilio](https://socialify.git.ci/uts58/resilio/image?custom_language=Python&font=Inter&forks=1&language=1&name=1&pattern=Solid&stargazers=1&theme=Light)
+![Cybersecurity Advisor for Small Business](https://socialify.git.ci/uts58/smb-cybersecurity-advisor/image?custom_language=Python&font=Inter&forks=1&language=1&name=1&pattern=Solid&stargazers=1&theme=Light)
 
-[![CI](https://github.com/uts58/resilio/actions/workflows/ci.yml/badge.svg)](https://github.com/uts58/resilio/actions/workflows/ci.yml)
+[![CI](https://github.com/uts58/smb-cybersecurity-advisor/actions/workflows/ci.yml/badge.svg)](https://github.com/uts58/smb-cybersecurity-advisor/actions/workflows/ci.yml)
 
 An AI-powered cybersecurity advisor for small and mid-sized businesses, providing intelligent guidance on security controls, risk assessment, and budget planning.
 
@@ -41,7 +41,7 @@ It exposes all tools as a **standalone MCP HTTP server**, making them available 
 ## Project Structure
 
 ```
-resilio/
+smb-cybersecurity-advisor/
 ├── agent/
 │   └── agent.py              # MCPAgent — LangGraph ReAct agent over MCP HTTP
 ├── mcp_server/
@@ -97,9 +97,9 @@ TEI_MODEL=intfloat/e5-small-v2
 # LANGFUSE_HOST is read by the Python SDK; Docker Compose injects
 # http://langfuse-server:3000 internally for the app container automatically
 LANGFUSE_HOST=http://localhost:3000
-LANGFUSE_PUBLIC_KEY=pk-lf-resilio-local
-LANGFUSE_SECRET_KEY=sk-lf-resilio-local
-LANGFUSE_USER_EMAIL=admin@resilio.local
+LANGFUSE_PUBLIC_KEY=pk-lf-smb-cybersecurity-advisor-local
+LANGFUSE_SECRET_KEY=sk-lf-smb-cybersecurity-advisor-local
+LANGFUSE_USER_EMAIL=admin@smb-cybersecurity-advisor.local
 LANGFUSE_USER_PASSWORD=changeme123
 
 # MinIO — S3-compatible blob storage for Langfuse event uploads
@@ -132,7 +132,7 @@ First run takes a few minutes while TEI downloads the embedding model.
 |---------|-----|-------------|--------------|
 | Streamlit UI | http://localhost:8501 | — | core |
 | MCP server | http://localhost:8001/mcp | — | core |
-| Langfuse UI | http://localhost:3000 | `admin@resilio.local` / `changeme123` | langfuse |
+| Langfuse UI | http://localhost:3000 | `admin@smb-cybersecurity-advisor.local` / `changeme123` | langfuse |
 | MinIO Console | http://localhost:9091 | `minio` / `miniosecret` | langfuse |
 
 The Langfuse project is pre-seeded with API keys matching the defaults in `.env.example`. If you override `LANGFUSE_PUBLIC_KEY`/`LANGFUSE_SECRET_KEY`, update the values in `.env` to match.
@@ -189,7 +189,7 @@ uv run python -m mcp_server
 ```json
 {
   "mcpServers": {
-    "resilio-tools": {
+    "smb-cybersecurity-advisor": {
       "url": "http://localhost:8001/mcp",
       "transport": "streamable-http"
     }
@@ -293,7 +293,7 @@ uv run python eval/summarize.py
 | MCP server fails to start | ChromaDB and TEI must both be reachable before the MCP server starts |
 | TEI stuck in healthcheck | First start downloads the model (~90 MB) — wait up to 2 minutes |
 | Agent can't reach MCP server | Check `MCP_SERVER_URL` in `.env` — default is `http://localhost:8001/mcp` |
-| Langfuse login fails | Wipe both Postgres and ClickHouse volumes and restart: `docker compose down && docker volume rm resilio_langfuse_db resilio_langfuse_clickhouse && docker compose up -d` |
+| Langfuse login fails | Wipe both Postgres and ClickHouse volumes and restart: `docker compose down && docker volume rm smb-cybersecurity-advisor_langfuse_db smb-cybersecurity-advisor_langfuse_clickhouse && docker compose up -d` |
 | No traces in Langfuse | Verify `LANGFUSE_PUBLIC_KEY`/`LANGFUSE_SECRET_KEY` in `.env` match **Settings → API Keys** in the Langfuse UI |
 
 ---

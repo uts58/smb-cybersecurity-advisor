@@ -23,7 +23,7 @@ def main():
     os.environ["TOKENIZERS_PARALLELISM"] = "false"
 
     st.set_page_config(
-        page_title="Cyber Resilience AI Agent",
+        page_title="Cybersecurity Advisor for Small Business",
         page_icon="🛡️",
         layout="wide",
         initial_sidebar_state="expanded",
@@ -40,7 +40,7 @@ def main():
         st.session_state.messages = []
 
     with st.sidebar:
-        st.header("️🛡️ Cyber Resilience AI Agent")
+        st.header("️🛡️ Cybersecurity Advisor for Small Business")
         st.markdown("""
         This AI agent helps with:
         - 🔒 NIST/CIS security controls
