@@ -20,14 +20,14 @@ jobs:
       - name: Sync dependencies
         run: uv sync --frozen --group eval
 
-      - name: Create throwaway database passwords
+      - name: Create throwaway passwords
         run: |
-          for name in POSTGRES_PASSWORD APP_DB_PASSWORD KEYCLOAK_DB_PASSWORD; do
+          for name in POSTGRES_PASSWORD APP_DB_PASSWORD KEYCLOAK_DB_PASSWORD KEYCLOAK_ADMIN_PASSWORD KEYCLOAK_CLIENT_SECRET; do
             echo "$name=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
           done
 
-      - name: Start PostgreSQL
-        run: docker compose up -d --wait postgres
+      - name: Start PostgreSQL and Keycloak
+        run: docker compose up -d --wait keycloak
 
       - name: Run pytest
         run: uv run pytest tests/ -v
@@ -62,7 +62,7 @@ jobs:
           test "$status" = 503
           jq --exit-status '.error.code == "service_unavailable"' body.json
 
-      - name: Repeat with custom database names and users
+      - name: Repeat with custom database names, users and addresses
         env:
           COMPOSE_PROJECT_NAME: custom-names
           POSTGRES_PORT: 5443
@@ -71,11 +71,17 @@ jobs:
           APP_DB_USER: Shop "App"
           KEYCLOAK_DB_NAME: sign-in db
           KEYCLOAK_DB_USER: sign-in user
+          KEYCLOAK_PORT: 8181
+          KEYCLOAK_URL: http://127.0.0.1:8181
+          WEBSITE_URL: https://advisor.example
+          MAILPIT_PORT: 8026
+          KEYCLOAK_SMTP_FROM: hello@advisor.example
         run: |
-          docker compose up -d --wait api || { docker compose logs; exit 1; }
+          docker compose up -d --wait api keycloak || { docker compose logs; exit 1; }
           uv run pytest tests/test_api.py tests/test_mcp_access.py -v
+          uv run pytest tests/test_keycloak.py -v -k "issuer or token_for_the_api or redirect"
           curl --fail --silent --show-error http://127.0.0.1:8003/health
 
       - name: Show container logs
         if: failure()
-        run: docker compose logs postgres api-migrate nist-load mcp-server api
+        run: docker compose logs postgres api-migrate nist-load mcp-server api keycloak

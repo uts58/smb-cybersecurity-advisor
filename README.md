@@ -162,7 +162,7 @@ If your vendor rejects large requests, lower `EMBEDDING_BATCH_SIZE` (default 32 
 - Your saved chats are copied to a new file the first time the app starts. The old file is left as it was.
 - The old ChromaDB volume is no longer used, and nothing deletes it for you. Once the new search works, you can delete it yourself with `docker volume rm smb-cybersecurity-advisor_chroma_data`. The first part of the name is your project folder's name, so check it with `docker volume ls`.
 - If you set `PROMPT_VERSION=v1`, remove it. `v2` is the default and tells the agent to cite control IDs and names.
-- Set the three database passwords described under [Setup](#docker-compose). If you had changed `APP_DB_PORT`, rename it to `POSTGRES_PORT`: `APP_DB_PORT` is now the port the API connects to.
+- Set the five passwords described under [Setup](#docker-compose). If you had changed `APP_DB_PORT`, rename it to `POSTGRES_PORT`: `APP_DB_PORT` is now the port the API connects to.
 - Start with `docker compose up -d --build --remove-orphans`, which also removes the old ChromaDB and embedding containers. Its `tei_cache` volume is no longer used. If you run Langfuse, pass both files, or this command removes its containers too: `docker compose -f docker-compose.yml -f docker-compose.langfuse.yml up -d --build --remove-orphans`.
 
 ---
@@ -171,7 +171,7 @@ If your vendor rejects large requests, lower `EMBEDDING_BATCH_SIZE` (default 32 
 
 ### Docker Compose
 
-**First, set three database passwords in `.env`:** `POSTGRES_PASSWORD`, `APP_DB_PASSWORD` and `KEYCLOAK_DB_PASSWORD`. Docker Compose stops with an error for every command until all three are set. Use a different value for each, for example from `openssl rand -hex 32`.
+**First, set five passwords in `.env`:** `POSTGRES_PASSWORD`, `APP_DB_PASSWORD`, `KEYCLOAK_DB_PASSWORD`, `KEYCLOAK_ADMIN_PASSWORD` and `KEYCLOAK_CLIENT_SECRET`. Docker Compose stops with an error for every command until all five are set. Use a different value for each, for example from `openssl rand -hex 32`.
 
 The stack is split into two compose files — core app and observability — so you can run them independently.
 
@@ -288,7 +288,7 @@ uv run python cli.py
 
 The new product's API is in `api/`. So far it has only a health check. Its data lives in one PostgreSQL server with two databases, `app` and `keycloak`. Each has its own login role, which is refused by the other database. The `app` database also holds the NIST search, using pgvector.
 
-The connection details for both databases are in `.env`. The values in `.env.example` match the PostgreSQL container, so they work as they are once the three passwords from [Setup](#docker-compose) are filled in.
+The connection details for both databases are in `.env`. The values in `.env.example` match the PostgreSQL container, so they work as they are once the passwords from [Setup](#docker-compose) are filled in.
 
 `docker compose up -d` starts PostgreSQL, applies the migrations once, and starts the API. To start only this part, run `docker compose up -d --build api`.
 
@@ -297,7 +297,7 @@ The connection details for both databases are in `.env`. The values in `.env.exa
 | API health check | http://localhost:8002/health | `API_PORT` |
 | PostgreSQL | `localhost:5442` | `POSTGRES_PORT` |
 
-**Using your own database.** Change that database's lines in `.env`: `APP_DB_*` for the app, `KEYCLOAK_DB_*` for Keycloak, which nothing uses yet. The database and user must already exist, and the user must be allowed to create tables. The app database also needs the pgvector extension: run `CREATE EXTENSION vector;` in it, which often takes an administrator. Set the SSL mode to `require` if your server expects encrypted connections. The PostgreSQL container still starts, still needs its passwords, and sits unused.
+**Using your own database.** Change that database's lines in `.env`: `APP_DB_*` for the app, `KEYCLOAK_DB_*` for Keycloak. The database and user must already exist, and the user must be allowed to create tables. The app database also needs the pgvector extension: run `CREATE EXTENSION vector;` in it, which often takes an administrator. Set the SSL mode to `require` if your server expects encrypted connections. The PostgreSQL container still starts, still needs its passwords, and sits unused.
 
 **Changing passwords or setup on an existing volume.** `db/init/10-databases.sql` runs by itself only when the `postgres_data` volume is empty. After changing a service password in `.env`, or updating that file, run it again by hand. It keeps your data. A new database or user name creates a new, empty database or a new user. Nothing is renamed or moved.
 
@@ -318,6 +318,52 @@ uv run python -m api                                                        # ru
 ```
 
 The tests in `tests/test_api.py` need PostgreSQL running, with `APP_DB_PASSWORD` and `KEYCLOAK_DB_PASSWORD` set in your shell, plus any names, users or `POSTGRES_PORT` you changed. Tests that need the database are skipped without them. They don't change your app tables.
+
+---
+
+## Sign-in (Keycloak)
+
+[Keycloak](https://www.keycloak.org/) will handle accounts, passwords and sign-in for the new website. The website doesn't use it yet. `docker compose up -d` starts it, or start only this part with `docker compose up -d keycloak`. The first start sets up a realm, Keycloak's name for a set of accounts and rules, from `keycloak/import/cybersecurity-advisor-realm.json`.
+
+| Service | Address | Change the port with |
+|---------|---------|----------------------|
+| Keycloak | http://localhost:8180 | `KEYCLOAK_PORT` |
+| Emails Keycloak sends ([Mailpit](https://mailpit.axllent.org/)) | http://localhost:8025 | `MAILPIT_PORT` |
+
+By default, verification and reset emails go to Mailpit only, and none leave your machine.
+
+**Running the app at a real address, or sending real emails.** Keycloak is part of the app, so it needs to know both. Set its public address (`KEYCLOAK_URL`), the website's address (`WEBSITE_URL`) and your mail server (`KEYCLOAK_SMTP_*`) in `.env` before the first start. After that, only `KEYCLOAK_URL` is read again; change the others in the realm, as described below. Going online also needs HTTPS and proxy settings, which this setup doesn't cover yet.
+
+**For the website and the API,** with the default addresses:
+
+| Setting | Value |
+|---------|-------|
+| Issuer | `http://localhost:8180/realms/cybersecurity-advisor`, also in tokens requested from inside Compose |
+| Address for other containers | `http://keycloak:8080/realms/cybersecurity-advisor` |
+| Website client | `cybersecurity-advisor-web`, with the secret in `KEYCLOAK_CLIENT_SECRET` |
+| Audience the API must check | `cybersecurity-advisor-api` |
+| Allowed return address | `http://localhost:3100/api/auth/callback/keycloak` |
+| Allowed address after sign-out | `http://localhost:3100/` |
+
+**Changing the realm later.** Keycloak [skips the import](https://www.keycloak.org/server/importExport) when the realm already exists, so editing the file changes new installations only. Make the same change by hand on an existing one. The admin website is turned off, so open a shell in the container with `docker compose exec keycloak bash` and use [its admin tool](https://www.keycloak.org/docs/latest/server_admin/#admin-cli):
+
+```bash
+cd /opt/keycloak/bin
+./kcadm.sh config credentials --config /tmp/kcadm.config --server http://localhost:8080 --realm master --user admin --password "$KCRAW_BOOTSTRAP_ADMIN_PASSWORD"
+
+# Change a realm setting
+./kcadm.sh update realms/cybersecurity-advisor --config /tmp/kcadm.config -s ssoSessionIdleTimeout=3600
+
+# Use a new KEYCLOAK_CLIENT_SECRET, after changing it in .env and running "docker compose up -d keycloak"
+id=$(./kcadm.sh get clients --config /tmp/kcadm.config -r cybersecurity-advisor -q clientId=cybersecurity-advisor-web --fields id --format csv --noquotes)
+./kcadm.sh update "clients/$id" --config /tmp/kcadm.config -r cybersecurity-advisor -s "secret=$KEYCLOAK_CLIENT_SECRET"
+```
+
+`KEYCLOAK_ADMIN_PASSWORD` is also used on the first start only. Change it later with `./kcadm.sh set-password --config /tmp/kcadm.config -r master --username admin --new-password ...`, then update `.env`.
+
+**This setup is for your own machine.** It uses plain HTTP, because there is no certificate for `localhost`. Before putting Keycloak online, use HTTPS and a proxy that exposes only the [paths Keycloak recommends](https://www.keycloak.org/server/reverseproxy), which leaves out `/admin/` and `/realms/master/`.
+
+The tests in `tests/test_keycloak.py` need Keycloak running and `KEYCLOAK_CLIENT_SECRET` set in your shell. They leave test accounts behind, so run them against a throwaway copy.
 
 ---
 

@@ -1,2 +1,4 @@
 *.ttf binary
 *.sql text eol=lf
+# Keycloak needs Unix line endings here, or no password on the list matches
+keycloak/password-blacklists/*.txt text eol=lf
