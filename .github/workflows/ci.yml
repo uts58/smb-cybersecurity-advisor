@@ -73,9 +73,9 @@ jobs:
           KEYCLOAK_DB_USER: sign-in user
         run: |
           docker compose up -d --wait api || { docker compose logs; exit 1; }
-          uv run pytest tests/test_api.py -v
+          uv run pytest tests/test_api.py tests/test_mcp_access.py -v
           curl --fail --silent --show-error http://127.0.0.1:8003/health
 
       - name: Show container logs
         if: failure()
-        run: docker compose logs postgres api-migrate api
+        run: docker compose logs postgres api-migrate nist-load mcp-server api
