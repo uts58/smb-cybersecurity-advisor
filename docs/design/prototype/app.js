@@ -5,7 +5,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;",
 
 const state = {
   answers: QUESTIONS.map((q, i) => (i < 6 ? q.a : null)),
-  done: new Set(), audience: "client",
+  done: new Set(), audience: "client", planned: false,
   ai: "default", timer: null, chat: [], fromReview: false,
 };
 const fillSample = () => { state.answers = QUESTIONS.map(q => q.a); };
@@ -199,22 +199,34 @@ const plan = kind => kind === "empty" ? `<div class="wrap narrow"><h1>Your plan<
   <p class="note">Cost is a rough guide: free, low, medium or high next to the other steps. Get a quote before you buy anything.</p>
   <div class="actions"><a class="btn" href="#/report">Make a report to share</a></div></div>`;
 
-const AUD = { client: ["A client or partner", "Shows what you have in place and what you’re working on. Leaves out your risks."], insurer: ["An insurer", "Adds your main risks. Your insurer will still have their own form."], me: ["Just for me", "Everything, including what you weren’t sure about."] };
+const AUD = { client: ["A client or partner", "Shows only what’s fully in place. Leaves out your risks and gaps."], insurer: ["An insurer", "Adds your main risks. Your insurer will still have their own form."], me: ["Just for me", "Everything, including what you weren’t sure about."] };
+/* The client version must never reveal a gap by accident: full items and finished steps only. */
 const paper = () => {
-  const aud = state.audience;
+  const aud = state.audience, client = aud === "client", isDone = id => state.done.has(id);
   const tr = (a, b, c) => `<tr><th scope="row">${a}</th>${b ? `<td>${b}</td>` : ""}<td>${c}</td></tr>`;
+  const table = (title, heads, rows) => `<h3>${title}</h3><div class="scroll" tabindex="0" role="region" aria-label="${title}"><table><thead><tr>${heads.map(h => `<th scope="col">${h}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`;
+  const ctl = s => s.nist.split(" ")[0];
+  const partial = IN_PLACE.filter(x => x.step && !isDone(x.step));
+  const full = [...IN_PLACE.filter(x => !x.step).map(x => [x.t, x.c]), ...STEPS.filter(s => isDone(s.id)).map(s => [s.inPlace, ctl(s)])];
+  const inPlace = client ? full : IN_PLACE.map(x => [x.t, x.c]);
+  const planned = client ? STEPS.filter(s => !isDone(s.id)) : STEPS;
+  const showPlanned = !client || (state.planned && planned.length);
   $("#paper").innerHTML = `<header><h2>Security summary</h2><p><strong>${esc(BUSINESS.name)}</strong><br>${BUSINESS.date}</p></header>
   <p class="sample">Sample report</p>
-  <p>Fernhollow has 12 people. The owner answered a 15-question security check-up on ${BUSINESS.date}. This page sums up what’s in place and what’s planned.</p>
-  <h3>In place now</h3><div class="scroll" tabindex="0" role="region" aria-label="In place now"><table><thead><tr><th scope="col">Safeguard</th><th scope="col">Related NIST control</th></tr></thead><tbody>${IN_PLACE.map(([a, c]) => tr(a, "", c)).join("")}</tbody></table></div>
-  ${aud === "client" ? "" : `<h3>Main risks</h3><div class="scroll" tabindex="0" role="region" aria-label="Main risks"><table><thead><tr><th scope="col">Risk</th><th scope="col">Level</th></tr></thead><tbody>${RISKS.map(r => tr(r.name, "", r.level)).join("")}</tbody></table></div>`}
+  <p>Fernhollow has 12 people. The owner answered a 15-question security check-up on ${BUSINESS.date}. ${client ? `This page lists safeguards that are fully in place${showPlanned ? ", and steps that are planned but not done yet" : ""}. It isn’t a full assessment of the business’s security.` : "This page sums up what’s in place and what’s planned."}</p>
+  ${table("In place now", ["Safeguard", "Related NIST control"], inPlace.map(([t, c]) => tr(t, "", c)).join(""))}
+  ${client ? "" : table("Main risks", ["Risk", "Level"], RISKS.map(r => tr(r.name, "", r.level)).join(""))}
   ${aud === "me" ? `<h3>Still to find out</h3><ul>${RISKS.filter(r => r.open).map(r => `<li>${QUESTIONS[r.open[0] - 1].q}</li>`).join("")}</ul>` : ""}
-  <h3>Planned</h3><div class="scroll" tabindex="0" role="region" aria-label="Planned"><table><thead><tr><th scope="col">Step</th><th scope="col">When</th><th scope="col">Related NIST control</th></tr></thead><tbody>${STEPS.map(s => tr(s.name, state.done.has(s.id) ? "Done" : s.when, s.nist.split(" ")[0])).join("")}</tbody></table></div>
-  <p class="fine">Based on the owner’s own answers. Nobody has checked them independently. This is not a certificate, an audit or proof of compliance. ${aud !== "client" ? "Risk levels are a judgment based on those answers. " : ""}Control names refer to NIST SP 800-53 Rev. 5. NIST has not reviewed or endorsed this report.</p>`;
+  ${showPlanned ? table(client ? "Planned, not done yet" : "Planned", ["Step", "When", "Related NIST control"], planned.map(s => tr(s.name, isDone(s.id) ? "Done" : s.when, ctl(s))).join("")) : ""}
+  <p class="fine">Based on the owner’s own answers. Nobody has checked them independently. This is not a certificate, an audit or proof of compliance. ${client ? "" : "Risk levels are a judgment based on those answers. "}Control names refer to NIST SP 800-53 Rev. 5. NIST has not reviewed or endorsed this report.</p>`;
+  $("#clientbox").hidden = !client;
+  $("#leftout").innerHTML = partial.length ? `<p><strong>Left out of this version: ${partial.length} partly done ${partial.length === 1 ? "item" : "items"}.</strong> They would show your client where the gaps are.</p><ul>${partial.map(x => `<li>${x.t}</li>`).join("")}</ul><p>Finish the matching steps in <a href="#/plan">your plan</a> and they’ll be added.</p>` : "<p>Nothing was left out as partly done.</p>";
 };
 const report = kind => kind === "error" ? `<div class="wrap narrow"><h1>Your report</h1>${notice("bad", "The PDF couldn’t be made", "Your plan and answers are fine. Try again in a minute.", '<a class="btn" href="#/report">Try again</a>')}</div>` : kind === "empty" ? `<div class="wrap narrow"><h1>Your report</h1>${notice("plain", "Your report starts with the check-up", "Once you finish, you can choose who it’s for and download it as a PDF.", carryOn())}</div>` : `
 <div class="wrap report"><div class="controls"><h1>Share a report</h1>
   <fieldset><legend>Who is it for?</legend>${Object.entries(AUD).map(([k, [t, d]]) => `<label class="opt"><input type="radio" name="aud" value="${k}" ${state.audience === k ? "checked" : ""}><span>${t}<small>${d}</small></span></label>`).join("")}</fieldset>
+  <div id="clientbox"><label class="opt"><input type="checkbox" id="planned" ${state.planned ? "checked" : ""}><span>Add my planned steps<small>This shows your client what isn’t done yet.</small></span></label>
+  <div class="box info" id="leftout"></div></div>
   <button class="btn" type="button" data-act="pdf">Download PDF</button><p id="pdfmsg" role="status"></p>
   <p class="note">Read it through before you send it. It describes how your business is protected.</p></div>
   <section class="paper sheet" id="paper" aria-label="Report preview"></section></div>`;
@@ -329,6 +341,7 @@ document.addEventListener("change", e => {
   const t = e.target;
   if (t.dataset.step) { state.done[t.checked ? "add" : "delete"](t.dataset.step); t.closest(".step").classList.toggle("is-done", t.checked); $("#count").innerHTML = `<strong>${doneText()}</strong>`; }
   if (t.name === "aud") { state.audience = t.value; paper(); }
+  if (t.id === "planned") { state.planned = t.checked; paper(); }
   /* "Not sure" and the other boxes cancel each other out. */
   if (t.name === "a" && t.type === "checkbox" && t.checked) $$('#qform input').forEach(i => { if ((t.value === NOT_SURE) !== (i.value === NOT_SURE)) i.checked = false; });
   if (t.id === "url" || t.id === "key" || t.id === "model") { $("#aimsg").innerHTML = ""; $("[data-act=aiuse]").hidden = true; }

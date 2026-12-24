@@ -1,5 +1,7 @@
 # Design spec
 
+**Approved by the founder on 2026-12-24.** The check-up questions and the scoring (risk levels and step order) are still drafts.
+
 Open `prototype/index.html` by double-clicking it. The dark strip at the top is a prototype control: use "Go to screen" to see every screen and state. The business is made up and every answer and risk level is a sample.
 
 ## Idea
@@ -18,7 +20,7 @@ Welcome → sign-in (Keycloak) → setup → 15 questions → check answers → 
 | Check-up | One question per page, with why we ask. Each answer saves on "Next". Resume from Home. |
 | Risks | Top five as High, Medium or Low, with the answers behind each level and what a "not sure" leaves open. |
 | Plan | Steps in order of risk lowered for the effort, grouped by when. NIST control inside "How to do it". |
-| Report | Choose the reader, preview, download PDF. The client version leaves out risks. |
+| Report | Choose the reader, preview, download PDF. See "Client report" below. |
 | Ask | Answers with sources, and past chats. |
 | Settings | Account, business facts, "Use your own AI" under Advanced. |
 
@@ -35,6 +37,18 @@ A level combines how likely something is with how much harm it would do. Draft r
 | **Likely: Low** | Low | Low | Medium |
 
 Fixed rules should set levels and step order, not the AI, so the same answers always give the same result. There are no money figures anywhere. "Cost" on a plan step is only free, low, medium or high. The existing calculators are used through chat, with numbers the owner supplies.
+
+## Client report
+
+It must never reveal a gap by accident.
+
+- By default it lists only safeguards fully in place, including finished plan steps. No risks, no planned steps.
+- Partly done items are left out, never reworded as complete. The app tells the owner which ones, outside the report.
+- The owner can add planned steps. The option says this shows what isn't done yet.
+- The report says it isn't a full assessment.
+- If nothing is fully in place, show an empty state and link to the plan instead of offering a download.
+
+Insurer and owner versions include partial items, risks and planned steps.
 
 ## States
 
@@ -89,7 +103,7 @@ Header, TabBar, Button (primary, quiet, link), Field, Select, AnswerOption (radi
 
 ## Defaults chosen, open to change
 
-1. The client report hides risk levels.
+1. The client report shows only what is fully in place. Planned steps are off until the owner adds them.
 2. "Use your own AI" covers chat only. Search keeps the built-in embedding model, because changing it means rebuilding the search index.
 3. U.S. English, light theme only.
 4. The name stays "Cybersecurity Advisor".

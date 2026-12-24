@@ -219,6 +219,8 @@ td, th { padding: var(--s2) var(--s4) var(--s2) 0; border-bottom: 1px solid var(
 .report { display: grid; gap: var(--s6); align-items: start; }
 .report > * { margin: 0; min-width: 0; }
 .controls > * + * { margin-top: var(--s4); }
+#leftout > * + * { margin-top: var(--s2); }
+#leftout ul { padding-left: 1.2rem; }
 .controls legend { margin-bottom: var(--s2); }
 .paper { padding: clamp(1.25rem, 5vw, 3.5rem); border-radius: 0; box-shadow: 0 2px 10px rgb(23 33 28 / .12); }
 .paper > * + * { margin-top: var(--s4); }
