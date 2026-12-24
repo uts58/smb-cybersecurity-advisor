@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     langfuse_public_key: str = ""
     langfuse_secret_key: str = ""
     langfuse_host: str = "http://localhost:3000"
-    prompt_version: str = "v1"
+    prompt_version: str = "v2"
 
     @property
     def langfuse_enabled(self) -> bool:

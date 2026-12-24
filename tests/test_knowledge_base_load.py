@@ -8,11 +8,14 @@ from mcp_server.knowledge_base import KnowledgeBaseError, init_knowledge_base
 from tests.fake_vendor import fake_vector
 
 
+def write_passages(path, rows):
+    path.write_text("\n".join(map(json.dumps, rows)), encoding="utf-8")
+
+
 @pytest.fixture
 def settings(vendor, tmp_path):
     kb = tmp_path / "kb.jsonl"
-    rows = [{"text": f"passage {i}", "source": "NIST"} for i in range(10)]
-    kb.write_text("\n".join(map(json.dumps, rows)), encoding="utf-8")
+    write_passages(kb, [{"id": f"nist/{i}", "text": f"passage {i}"} for i in range(10)])
     return Settings(
         embedding_base_url=vendor.base_url + "/",
         embedding_api_key="test-key",
@@ -31,7 +34,7 @@ def test_load_sends_url_key_and_model_in_batches(vendor, chroma, settings):
         assert r["body"]["encoding_format"] == "float"
     # Documents go without an instruction, and each keeps its own vector.
     assert vendor.requests[0]["body"]["input"][0] == "passage 0"
-    row = kb.collection.get(ids=["id_1"], include=["embeddings", "documents"])
+    row = kb.collection.get(ids=["nist/1"], include=["embeddings", "documents"])
     assert row["documents"] == ["passage 1"]
     assert list(row["embeddings"][0]) == pytest.approx(fake_vector("passage 1"))
 
@@ -72,6 +75,47 @@ def test_collection_without_a_recorded_model_is_refused(vendor, chroma, settings
     chroma.create_collection("old", embedding_function=None)
     settings.chroma_collection = "old"
     with pytest.raises(KnowledgeBaseError, match="unknown"):
+        init_knowledge_base(settings)
+
+
+def test_an_upgrade_does_not_serve_the_old_passages(vendor, chroma, settings, tmp_path):
+    # What earlier versions left behind: passages known only by their position.
+    model = settings.embedding_model.lower()
+    old = chroma.create_collection(
+        "cyber_knowledge_nist_qwen_qwen3_embedding_8b",
+        embedding_function=None,
+        metadata={"embedding_model": model},
+    )
+    old.add(ids=["id_0"], documents=["old"], embeddings=[[0.5] * 8], metadatas=[{"page": 1}])
+    found = init_knowledge_base(settings).retrieve("anything", top_k=20)
+    assert {r["text"] for r in found} == {f"passage {i}" for i in range(10)}
+    assert old.count() == 1  # left alone
+
+    # The same again when one passage changes later.
+    rows = [{"id": f"nist/{i}", "text": f"passage {i}"} for i in range(9)]
+    write_passages(tmp_path / "kb.jsonl", [*rows, {"id": "nist/9", "text": "changed"}])
+    found = init_knowledge_base(settings).retrieve("anything", top_k=20)
+    assert {r["text"] for r in found} == {f"passage {i}" for i in range(9)} | {"changed"}
+
+
+def test_named_collection_with_old_passages_is_refused(vendor, chroma, settings, tmp_path):
+    settings.chroma_collection = "mine"
+    init_knowledge_base(settings)
+    write_passages(tmp_path / "kb.jsonl", [{"id": "nist/0", "text": "changed"}])
+    with pytest.raises(KnowledgeBaseError, match="different version of the knowledge base"):
+        init_knowledge_base(settings)
+
+
+@pytest.mark.parametrize("rows", [[{"text": "a"}], [{"id": "x", "text": "a"}] * 2, []])
+def test_passages_without_their_own_id_are_refused(vendor, chroma, settings, tmp_path, rows):
+    write_passages(tmp_path / "kb.jsonl", rows)
+    with pytest.raises(KnowledgeBaseError, match="needs an 'id' of its own"):
+        init_knowledge_base(settings)
+
+
+def test_missing_passage_file_is_refused(vendor, chroma, settings):
+    settings.kb_path = "nowhere.jsonl"
+    with pytest.raises(KnowledgeBaseError, match="check KB_PATH"):
         init_knowledge_base(settings)
 
 
