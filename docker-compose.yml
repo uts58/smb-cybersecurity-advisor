@@ -1,3 +1,19 @@
+# Connection details for each database. The defaults match the postgres service.
+x-app-db: &app-db
+  APP_DB_HOST: ${APP_DB_HOST:-postgres}
+  APP_DB_PORT: ${APP_DB_PORT:-5432}
+  APP_DB_NAME: ${APP_DB_NAME:-app}
+  APP_DB_USER: ${APP_DB_USER:-app}
+  APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD in .env, see .env.example}
+  APP_DB_SSLMODE: ${APP_DB_SSLMODE:-prefer}
+x-keycloak-db: &keycloak-db
+  KEYCLOAK_DB_HOST: ${KEYCLOAK_DB_HOST:-postgres}
+  KEYCLOAK_DB_PORT: ${KEYCLOAK_DB_PORT:-5432}
+  KEYCLOAK_DB_NAME: ${KEYCLOAK_DB_NAME:-keycloak}
+  KEYCLOAK_DB_USER: ${KEYCLOAK_DB_USER:-keycloak}
+  KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?Set KEYCLOAK_DB_PASSWORD in .env, see .env.example}
+  KEYCLOAK_DB_SSLMODE: ${KEYCLOAK_DB_SSLMODE:-prefer}
+
 services:
   chroma:
     image: chromadb/chroma:1.5.9
@@ -68,11 +84,10 @@ services:
     # pgvector's own image: PostgreSQL 18.7 with pgvector 1.0.0
     image: pgvector/pgvector:1.0.0-pg18-trixie@sha256:63e9cea029fb69c2afb405eadc3e39e40d0619028d7745d203c04fd3352d3f2d
     ports:
-      - "127.0.0.1:${APP_DB_PORT:-5442}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5442}:5432"
     environment:
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env, see .env.example}
-      - APP_DB_PASSWORD=${APP_DB_PASSWORD:?Set APP_DB_PASSWORD in .env, see .env.example}
-      - KEYCLOAK_DB_PASSWORD=${KEYCLOAK_DB_PASSWORD:?Set KEYCLOAK_DB_PASSWORD in .env, see .env.example}
+      <<: [*app-db, *keycloak-db]
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env, see .env.example}
     volumes:
       # From PostgreSQL 18 the volume goes here, not in the data folder below it
       - postgres_data:/var/lib/postgresql
@@ -92,10 +107,7 @@ services:
   api-migrate:
     build: .
     command: alembic -c api/alembic.ini upgrade head
-    environment: &api-environment
-      APP_DB_HOST: postgres
-      APP_DB_PORT: 5432
-      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD in .env, see .env.example}
+    environment: *app-db
     depends_on:
       postgres:
         condition: service_healthy
@@ -108,7 +120,7 @@ services:
     ports:
       - "127.0.0.1:${API_PORT:-8002}:8002"
     environment:
-      <<: *api-environment
+      <<: *app-db
       API_HOST: 0.0.0.0
       API_PORT: 8002
     depends_on:

@@ -70,7 +70,8 @@ flowchart LR
 **Run one PostgreSQL server, in one container, with a Keycloak database and an app database.**
 
 - **Access:** each database has its own login role and password. PostgreSQL [lets every role connect to every database by default](https://www.postgresql.org/docs/current/ddl-priv.html), so we revoke `CONNECT` from `PUBLIC` and grant it only to the matching role. Neither service uses the superuser.
-- **Setup:** on a fresh volume, an init script creates both roles and databases, with passwords from the env file. Init scripts [don't run on an existing volume](https://hub.docker.com/_/postgres), so later changes need a documented manual step.
+- **Connection details:** host, port, name, user, password and SSL mode for each database come from the env file. The defaults match the Compose container; anyone can point them at their own server.
+- **Setup:** on a fresh volume, an init script creates both roles and databases, with names and passwords from the env file. Init scripts [don't run on an existing volume](https://hub.docker.com/_/postgres), so later changes need a documented manual step.
 - **Trade-off:** one restart or upgrade affects both.
 
 **Keep the NIST search in the app database, using [pgvector](https://github.com/pgvector/pgvector).** This replaces ChromaDB, so there is one less service to run and back up.

@@ -19,7 +19,16 @@ from api.config import Settings
 from api.main import create_app
 from vendor import ConfigError
 
-PORT = int(os.environ.get("APP_DB_PORT") or 5442)
+# The names and passwords Compose was started with, and the port it published.
+PORT = int(os.environ.get("POSTGRES_PORT") or 5442)
+NAMES = {
+    "app": os.environ.get("APP_DB_NAME") or "app",
+    "keycloak": os.environ.get("KEYCLOAK_DB_NAME") or "keycloak",
+}
+USERS = {
+    "app": os.environ.get("APP_DB_USER") or "app",
+    "keycloak": os.environ.get("KEYCLOAK_DB_USER") or "keycloak",
+}
 PASSWORDS = {
     "app": os.environ.get("APP_DB_PASSWORD"),
     "keycloak": os.environ.get("KEYCLOAK_DB_PASSWORD"),
@@ -45,8 +54,8 @@ def settings_for(role: str, database: str | None = None, **changes) -> Settings:
     values = {
         "app_db_host": "127.0.0.1",
         "app_db_port": PORT,
-        "app_db_user": role,
-        "app_db_name": database or role,
+        "app_db_user": USERS[role],
+        "app_db_name": database or NAMES[role],
         "app_db_password": PASSWORDS[role],
     }
     return Settings(**(values | changes))
@@ -64,9 +73,9 @@ def client(settings: Settings) -> TestClient:
 @pytest.mark.parametrize("role", ["app", "keycloak"])
 def test_role_reaches_only_its_own_database(database, role):
     with connect(role) as connection:
-        assert connection.scalar(text("SELECT current_database()")) == role
+        assert connection.scalar(text("SELECT current_database()")) == NAMES[role]
 
-    other = "keycloak" if role == "app" else "app"
+    other = NAMES["keycloak" if role == "app" else "app"]
     for refused in (other, "postgres", "template1"):
         with pytest.raises(OperationalError, match="permission denied for database"):
             connect(role, refused)
