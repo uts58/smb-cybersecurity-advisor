@@ -1,0 +1,17 @@
+.summary {
+  width: fit-content;
+  min-height: 44px;
+  padding-block: 0.6rem;
+  color: var(--green);
+  font-weight: 600;
+  cursor: pointer;
+}
+.summary:hover {
+  text-decoration: underline;
+}
+.content {
+  padding-top: var(--s4);
+}
+:where(.content > * + *) {
+  margin-top: var(--s4);
+}

@@ -1,0 +1,200 @@
+{
+  "status": "DRAFT",
+  "version": "0.2.0",
+  "about": "Wording and order are the approved design (docs/design), plus the changes the founder approved on 2026-12-24. rank orders the answers to one question from safest (0) upward; equal ranks count the same. assumed is what 'Not sure' counts as. skip_when lists the earlier answers that make a question pointless; skipped_as is the answer used instead, if any. exclusive means the answer can't be picked with others.",
+  "not_sure": { "id": "not_sure", "text": "Not sure" },
+  "setup": {
+    "id": "people",
+    "text": "How many people work at the business?",
+    "options": [
+      { "id": "solo", "text": "Just me" },
+      { "id": "team", "text": "Two or more" }
+    ],
+    "used_for": "Decides whether question 4 is asked, and which plan steps fit."
+  },
+  "questions": [
+    {
+      "id": "second_step", "number": 1, "section": "Email and sign-ins",
+      "text": "When people sign in to work email, do they also need a code or a tap on their phone?",
+      "why_we_ask": "A stolen password is far less useful to a thief when a second step is needed. This is often free to turn on.",
+      "options": [
+        { "id": "everyone", "rank": 0, "text": "Yes, everyone", "means": "Everyone uses a second step to sign in to email." },
+        { "id": "some", "rank": 1, "text": "Some people do", "means": "Only some people use a second step to sign in to email." },
+        { "id": "none", "rank": 2, "text": "No, just a password", "means": "A password alone opens your work email." }
+      ],
+      "assumed": "some"
+    },
+    {
+      "id": "passwords", "number": 2, "section": "Email and sign-ins",
+      "text": "How do people at your business keep track of work passwords?",
+      "hint": "If more than one is true, pick the one lowest on the list.",
+      "why_we_ask": "Reused and shared passwords let one leak open many doors.",
+      "options": [
+        { "id": "manager", "rank": 0, "text": "A password manager app", "means": "Work passwords are kept in a password manager." },
+        { "id": "browser", "rank": 1, "text": "The web browser remembers them", "means": "Web browsers remember your work passwords." },
+        { "id": "memory", "rank": 2, "text": "Memory, paper or a spreadsheet", "means": "Work passwords are kept in memory, on paper or in a spreadsheet." },
+        { "id": "shared", "rank": 3, "text": "Several people share the same password", "means": "Several people share the same password." }
+      ],
+      "assumed": "memory"
+    },
+    {
+      "id": "leavers", "number": 3, "section": "Email and sign-ins",
+      "text": "When someone leaves, how soon do you turn off their access?",
+      "hint": "Think of email, the scheduling app, accounting software and the bank.",
+      "why_we_ask": "Old accounts are easy to forget, and nobody notices when they are used.",
+      "options": [
+        { "id": "same_day", "rank": 0, "text": "The same day", "means": "You turn off access the day someone leaves." },
+        { "id": "nobody_left", "rank": 0, "text": "Nobody has left yet", "means": "Nobody has left yet, so there are no old accounts to close." },
+        { "id": "week", "rank": 1, "text": "Within a week or so", "means": "You turn off access within a week or so." },
+        { "id": "when_remember", "rank": 2, "text": "When we remember", "means": "You turn off access when you remember." }
+      ],
+      "assumed": "when_remember"
+    },
+    {
+      "id": "payment_check", "number": 4, "section": "Money and payments",
+      "text": "Before a large payment goes out, does a second person check it?",
+      "hint": "Large means an amount that would hurt to lose.",
+      "why_we_ask": "A second pair of eyes catches most fake invoices before the money leaves.",
+      "options": [
+        { "id": "always", "rank": 0, "text": "Yes, always", "means": "A second person always checks large payments." },
+        { "id": "sometimes", "rank": 1, "text": "Sometimes", "means": "A second person checks large payments only sometimes." },
+        { "id": "one_person", "rank": 2, "text": "No, one person can send it", "means": "One person can send a large payment alone." }
+      ],
+      "assumed": "sometimes",
+      "skip_when": { "people": ["solo"] },
+      "skipped_as": "one_person"
+    },
+    {
+      "id": "bank_changes", "number": 5, "section": "Money and payments",
+      "text": "A supplier emails you new bank details. What happens next?",
+      "why_we_ask": "Thieves often pretend to be a supplier. If they control the email, replying reaches them, not your supplier.",
+      "options": [
+        { "id": "call", "rank": 0, "text": "We call them on a number we already have", "means": "You check new bank details by calling a number you already have." },
+        { "id": "never_happens", "rank": 1, "text": "This never comes up", "means": "New bank details have never come up, so there is no rule for them yet." },
+        { "id": "reply", "rank": 2, "text": "We reply to the email to check", "means": "You check new bank details by replying to the email. The reply may go to the thief." },
+        { "id": "pay", "rank": 3, "text": "We update the details and pay", "means": "You pay to new bank details without checking them." }
+      ],
+      "assumed": "reply"
+    },
+    {
+      "id": "virus", "number": 6, "section": "Computers and files",
+      "text": "Do your work computers have virus protection that someone checks on?",
+      "hint": "The protection built into Windows or a Mac counts.",
+      "why_we_ask": "Protection can switch itself off or go out of date without anyone noticing.",
+      "options": [
+        { "id": "checked", "rank": 0, "text": "Yes, and someone checks it", "means": "Your computers have virus protection and someone checks it." },
+        { "id": "unchecked", "rank": 1, "text": "Yes, but nobody checks it", "means": "Your computers have virus protection, but nobody checks it." },
+        { "id": "none", "rank": 2, "text": "No", "means": "Your computers have no virus protection." }
+      ],
+      "assumed": "unchecked"
+    },
+    {
+      "id": "updates", "number": 7, "section": "Computers and files",
+      "text": "Do your computers and phones install updates on their own?",
+      "why_we_ask": "Updates close holes that criminals already know about.",
+      "options": [
+        { "id": "all", "rank": 0, "text": "Yes, all of them", "means": "All your devices update themselves." },
+        { "id": "some", "rank": 1, "text": "Some of them", "means": "Only some devices update themselves." },
+        { "id": "no", "rank": 2, "text": "No, or people put it off", "means": "Updates are missed or put off." }
+      ],
+      "assumed": "some"
+    },
+    {
+      "id": "copy", "number": 8, "section": "Computers and files",
+      "text": "If your files vanished tonight, would you have another copy?",
+      "hint": "For example, customer records, quotes, schedules and accounts.",
+      "why_we_ask": "A copy in a separate place is what gets you working again. One in the same place can be lost at the same time.",
+      "options": [
+        { "id": "separate", "rank": 0, "text": "Yes, copied on its own to somewhere separate", "means": "Your files are copied automatically to a separate place." },
+        { "id": "same_place", "rank": 1, "text": "Yes, but it is on the same computer or account", "means": "Your copy is on the same computer or account as the files." },
+        { "id": "partial", "rank": 1, "text": "Only some of it", "means": "Only some of your files have a copy." },
+        { "id": "none", "rank": 2, "text": "No", "means": "Your files have no other copy." }
+      ],
+      "assumed": "partial"
+    },
+    {
+      "id": "copy_test", "number": 9, "section": "Computers and files",
+      "text": "Have you ever tried getting files back from that copy?",
+      "why_we_ask": "Many people find out that a copy doesn't work on the day they need it.",
+      "options": [
+        { "id": "this_year", "rank": 0, "text": "Yes, in the last year", "means": "You got files back from your copy in the last year." },
+        { "id": "long_ago", "rank": 1, "text": "Yes, but a long time ago", "means": "You last tested your copy a long time ago." },
+        { "id": "never", "rank": 2, "text": "No, never tried", "means": "You have never tested your copy." }
+      ],
+      "assumed": "never",
+      "skip_when": { "copy": ["none"] }
+    },
+    {
+      "id": "device_lock", "number": 10, "section": "Computers and files",
+      "text": "If a work phone or laptop was lost, could a stranger open it?",
+      "why_we_ask": "If a locked device goes missing, you replace it. If an unlocked one does, you may have to tell your customers.",
+      "options": [
+        { "id": "all_lock", "rank": 0, "text": "No, they all lock with a PIN, face or fingerprint", "means": "All your phones and laptops lock." },
+        { "id": "some_open", "rank": 1, "text": "Some of them don't lock", "means": "Some phones or laptops don't lock." },
+        { "id": "open", "rank": 2, "text": "Yes, probably", "means": "A stranger could probably open a lost device." }
+      ],
+      "assumed": "some_open"
+    },
+    {
+      "id": "data_kept", "number": 11, "section": "Computers and files", "multi": true,
+      "text": "What do you keep about customers and staff?",
+      "hint": "Pick all that apply. Leave out card numbers if only your card reader or payment company handles them.",
+      "why_we_ask": "Some details do more harm if they leak, and you may have to tell the people affected.",
+      "options": [
+        { "id": "none", "rank": 0, "exclusive": true, "text": "None of these", "means": "You keep none of the details we listed." },
+        { "id": "contact", "rank": 1, "text": "Names, addresses and phone numbers", "means": "You keep names, addresses and phone numbers." },
+        { "id": "bank", "rank": 2, "text": "Bank account details", "means": "You keep bank account details." },
+        { "id": "card", "rank": 3, "text": "Payment card numbers", "means": "You keep payment card numbers." },
+        { "id": "id_number", "rank": 3, "text": "Social Security numbers or other ID", "means": "You keep Social Security numbers or other ID." },
+        { "id": "health", "rank": 3, "text": "Health information", "means": "You keep health information." }
+      ],
+      "assumed": ["contact", "bank"]
+    },
+    {
+      "id": "fake_email", "number": 12, "section": "People and partners",
+      "text": "In the last year, has your team been shown how to spot a fake email?",
+      "why_we_ask": "Most trouble starts with a message that looks normal. A short talk helps.",
+      "options": [
+        { "id": "everyone", "rank": 0, "text": "Yes, everyone", "means": "Everyone has been shown how to spot a fake email." },
+        { "id": "some", "rank": 1, "text": "Some people", "means": "Only some people have been shown how to spot a fake email." },
+        { "id": "no", "rank": 2, "text": "No", "means": "Nobody has been shown how to spot a fake email in the last year." }
+      ],
+      "assumed": "some"
+    },
+    {
+      "id": "helpers", "number": 13, "section": "People and partners",
+      "text": "Does an outside person or company have access to your computers or software?",
+      "hint": "For example, an IT helper, a bookkeeper or a web designer.",
+      "why_we_ask": "If they have a problem, it can become your problem too.",
+      "options": [
+        { "id": "no", "rank": 0, "text": "No", "means": "Nobody outside the business has access." },
+        { "id": "known", "rank": 1, "text": "Yes, and we know what they can reach", "means": "Outside helpers have access, and you know what they can reach." },
+        { "id": "uncertain", "rank": 2, "text": "Yes, but we're not certain what they can reach", "means": "Outside helpers have access, and you aren't certain what they can reach." }
+      ],
+      "assumed": "uncertain"
+    },
+    {
+      "id": "work_stop", "number": 14, "section": "If something goes wrong",
+      "text": "If you couldn't use any computers for a day, how much work would stop?",
+      "why_we_ask": "It tells us how hard a computer problem would hit you.",
+      "options": [
+        { "id": "hardly_any", "rank": 0, "text": "Hardly any", "means": "Hardly any work would stop without computers." },
+        { "id": "some", "rank": 1, "text": "Some of it", "means": "Some of your work would stop without computers." },
+        { "id": "most", "rank": 2, "text": "Most of it", "means": "Most of your work would stop without computers." },
+        { "id": "all", "rank": 3, "text": "All of it", "means": "All of your work would stop without computers." }
+      ],
+      "assumed": "most"
+    },
+    {
+      "id": "who_to_call", "number": 15, "section": "If something goes wrong",
+      "text": "If something looked wrong tomorrow, would you know who to call?",
+      "why_we_ask": "Knowing who to call in the first hour can keep a small problem small.",
+      "options": [
+        { "id": "written", "rank": 0, "text": "Yes, it's written down", "means": "You have a written list of who to call." },
+        { "id": "in_mind", "rank": 1, "text": "I have someone in mind", "means": "You have someone in mind to call, but it isn't written down." },
+        { "id": "no", "rank": 2, "text": "No", "means": "You don't know who you would call." }
+      ],
+      "assumed": "no"
+    }
+  ]
+}

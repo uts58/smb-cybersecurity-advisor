@@ -1,0 +1,147 @@
+{
+  "status": "DRAFT",
+  "version": "0.2.0",
+  "judgment": "These levels are our judgment, based on your answers. They are not measurements, odds or an audit.",
+  "how_to_read": "For each risk, 'likely' and 'harm' are worked out separately. Check high first, then medium. The first condition that matches wins; otherwise use 'otherwise'. Every question named in a condition must match. With at_least, that many must match. data_kept matches if any listed item was picked. basis says whether NIST guidance supports the condition or it is only our judgment; no NIST source sets the level itself.",
+  "levels": ["low", "medium", "high"],
+  "matrix": {
+    "basis": "NIST SP 800-30 Rev. 1, Table I-2, using its Low, Moderate and High rows and columns.",
+    "source": "sp800-30",
+    "high": { "low": "low", "medium": "medium", "high": "high" },
+    "medium": { "low": "low", "medium": "medium", "high": "medium" },
+    "low": { "low": "low", "medium": "low", "high": "low" }
+  },
+  "ranking": "Higher level first, then more likely, then more harm, then the order in risks.json.",
+  "rules": {
+    "invoice": {
+      "likely": {
+        "high": [
+          { "if": { "bank_changes": ["reply", "pay"] }, "why": "A convincing email with new bank details could get past you.", "basis": "cswp50: confirm changes using contact details you already trust, not the message" }
+        ],
+        "medium": [
+          { "if": { "bank_changes": ["never_happens"], "fake_email": ["some", "no"] }, "why": "You have no rule for new bank details yet, and not everyone knows how to spot a fake email.", "basis": "judgment" },
+          { "if": { "fake_email": ["no"] }, "why": "Calling about new bank details helps, but nobody has been shown the other tricks.", "basis": "cswp50: awareness training" }
+        ],
+        "otherwise": { "level": "low", "why": "Your habits would catch most fake payment requests." }
+      },
+      "harm": {
+        "high": [
+          { "if": { "payment_check": ["one_person"] }, "why": "One person can send a large payment alone, so one mistake could cost you a lot.", "basis": "judgment" },
+          { "if": { "payment_check": ["sometimes"], "who_to_call": ["no"] }, "why": "A large payment could go out unchecked, and you wouldn't know who to call to stop it.", "basis": "judgment" }
+        ],
+        "medium": [],
+        "otherwise": { "level": "medium", "why": "Losing a payment hurts, but a second check or a quick call to the bank would limit it." }
+      }
+    },
+    "locked": {
+      "likely": {
+        "high": [
+          { "if": { "virus": ["none"] }, "why": "Your computers have nothing to stop harmful software.", "basis": "cswp50: use antivirus at all times" },
+          { "if": { "updates": ["no"] }, "why": "Missed updates leave open holes that criminals already know about.", "basis": "cswp50: outdated software is one of the most common ways in" },
+          { "if": { "updates": ["some"], "virus": ["unchecked"], "fake_email": ["no"] }, "at_least": 2, "why": "Two of your defenses against harmful software have gaps.", "basis": "judgment" }
+        ],
+        "medium": [
+          { "if": { "updates": ["some"], "fake_email": ["no"] }, "at_least": 1, "why": "One of your defenses against harmful software has a gap.", "basis": "judgment" }
+        ],
+        "otherwise": { "level": "low", "why": "Your main defenses against harmful software are in place." }
+      },
+      "harm": {
+        "high": [
+          { "if": { "copy": ["none"], "work_stop": ["some", "most", "all"] }, "why": "With no other copy, your files could be gone for good.", "basis": "cswp50: backups enable the restoration of data" },
+          { "if": { "copy": ["same_place", "partial"], "work_stop": ["most", "all"] }, "why": "Your work depends on computers, and your copy may not bring everything back.", "basis": "cswp50: keep at least one backup not connected to the device" },
+          { "if": { "copy_test": ["never"], "work_stop": ["most", "all"] }, "why": "Your work depends on computers, and your copy has never been tested.", "basis": "cswp50: test backups periodically" },
+          { "if": { "copy": ["same_place", "partial"], "who_to_call": ["no"], "work_stop": ["some"] }, "why": "Your copy may not bring everything back, and you wouldn't know who to call.", "basis": "judgment" },
+          { "if": { "copy_test": ["never"], "who_to_call": ["no"], "work_stop": ["some"] }, "why": "Your copy has never been tested, and you wouldn't know who to call.", "basis": "judgment" }
+        ],
+        "medium": [
+          { "if": { "work_stop": ["some", "most", "all"] }, "why": "Some work would stop while you got your files back.", "basis": "judgment" },
+          { "if": { "copy": ["same_place", "partial", "none"] }, "why": "Little work would stop, but you could lose files for good.", "basis": "judgment" },
+          { "if": { "copy_test": ["never"] }, "why": "Little work would stop, but your copy has never been tested.", "basis": "judgment" }
+        ],
+        "otherwise": { "level": "low", "why": "Little work would stop, and you have a separate copy you have tested." }
+      }
+    },
+    "email": {
+      "likely": {
+        "high": [
+          { "if": { "second_step": ["none"] }, "why": "A stolen password would be enough to get in.", "basis": "cswp50: passwords alone are not effective against most attackers" },
+          { "if": { "second_step": ["some"], "fake_email": ["no"] }, "why": "Some people sign in with only a password, and nobody has been shown how to spot a fake email.", "basis": "cswp50: training and a second step work together against phishing" },
+          { "if": { "second_step": ["some"], "passwords": ["shared"] }, "why": "Some people sign in with only a password, and passwords are shared.", "basis": "judgment" }
+        ],
+        "medium": [
+          { "if": { "second_step": ["some"] }, "why": "Some people sign in with only a password.", "basis": "cswp50: turn on a second step for all users" },
+          { "if": { "passwords": ["shared"] }, "why": "The second step helps, but a shared password is hard to keep private.", "basis": "judgment" }
+        ],
+        "otherwise": { "level": "low", "why": "A stolen password alone wouldn't get anyone in." }
+      },
+      "harm": {
+        "high": [],
+        "medium": [],
+        "otherwise": { "level": "high", "why": "Someone inside your email can reset your other passwords and send fake invoices in your name." }
+      }
+    },
+    "lost": {
+      "likely": {
+        "high": [
+          { "if": { "device_lock": ["open"] }, "why": "A stranger could probably open a lost device.", "basis": "cswp50: enable automatic screen locks" }
+        ],
+        "medium": [
+          { "if": { "device_lock": ["some_open"] }, "why": "Some of your devices don't lock.", "basis": "cswp50: enable automatic screen locks" }
+        ],
+        "otherwise": { "level": "low", "why": "Your devices lock, so a stranger is unlikely to get in." }
+      },
+      "harm": {
+        "high": [
+          { "if": { "data_kept": ["card", "id_number", "health"] }, "why": "Your devices may hold card, ID or health details about people.", "basis": "judgment" }
+        ],
+        "medium": [
+          { "if": { "data_kept": ["bank"] }, "why": "Your devices may hold people's bank details.", "basis": "judgment" },
+          { "if": { "who_to_call": ["no"] }, "why": "You keep little sensitive information, but you wouldn't know who to call.", "basis": "judgment" }
+        ],
+        "otherwise": { "level": "low", "why": "You keep little that would do harm if it leaked." }
+      }
+    },
+    "leaver": {
+      "likely": {
+        "high": [
+          { "if": { "leavers": ["when_remember"], "helpers": ["uncertain"], "passwords": ["shared"] }, "at_least": 2, "why": "There is more than one way old access could still be open.", "basis": "judgment" }
+        ],
+        "medium": [
+          { "if": { "leavers": ["when_remember"], "helpers": ["uncertain"], "passwords": ["shared"] }, "at_least": 1, "why": "There is one way old access could still be open.", "basis": "cswp50: remove access when an employee leaves or a third-party agreement ends" }
+        ],
+        "otherwise": { "level": "low", "why": "You know who has access and close it when they go." }
+      },
+      "harm": {
+        "high": [
+          { "if": { "data_kept": ["card", "id_number", "health"] }, "why": "Old access could reach card, ID or health details about people.", "basis": "judgment" }
+        ],
+        "medium": [
+          { "if": { "data_kept": ["bank"] }, "why": "Old access could reach people's bank details.", "basis": "judgment" },
+          { "if": { "work_stop": ["most", "all"] }, "why": "Your work depends on computers, so misuse could disrupt it.", "basis": "judgment" },
+          { "if": { "who_to_call": ["no"] }, "why": "You wouldn't know who to call if old access was misused.", "basis": "judgment" }
+        ],
+        "otherwise": { "level": "low", "why": "Old access would reach little that could hurt you or your customers." }
+      }
+    }
+  },
+  "not_sure": {
+    "marked": "You weren't sure, so we assumed: {assumed}",
+    "could_drop": "If the answer is better than that, this could drop to {level}.",
+    "could_rise": "If the answer is worse than that, this could rise to {level}.",
+    "no_change": "Finding out won't change this level on its own.",
+    "many": { "at_least": 5, "text": "You weren't sure about several answers, so these results are mostly careful guesses. Finding out is a good first step." }
+  },
+  "outcomes": {
+    "all_low": "None of these five risks needs urgent work. Low doesn't mean it can't happen. Check again in a year, or when something big changes.",
+    "no_high": "Nothing here is High. Work through your plan at a steady pace, starting at the top."
+  },
+  "notes": [
+    {
+      "id": "special_data",
+      "if": { "data_kept": ["card", "id_number", "health"] },
+      "text": "You keep card, ID or health details. Laws or contracts may set rules for these, such as how you protect them and who you must tell if they leak. We can't tell you which apply. Ask a lawyer, your card payment company or your trade group.",
+      "csf": ["GV.OC-03"],
+      "source": "cswp50"
+    }
+  ]
+}

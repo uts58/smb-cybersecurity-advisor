@@ -1,0 +1,40 @@
+.steps {
+  padding: 0;
+  list-style: none;
+}
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding-block: var(--s2);
+}
+.dot {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid var(--rule-strong);
+  border-radius: 50%;
+}
+.state {
+  flex: none;
+  margin-left: auto;
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+.done .dot {
+  border-color: var(--green);
+  background: var(--green);
+}
+.now {
+  font-weight: 700;
+}
+.now .dot {
+  border-color: var(--green);
+  border-right-color: transparent;
+  animation: spin 1.2s linear infinite;
+}
+@keyframes spin {
+  to {
+    rotate: 1turn;
+  }
+}

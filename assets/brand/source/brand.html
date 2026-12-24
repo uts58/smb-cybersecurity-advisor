@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Banner and social image source</title>
+<!--
+  Editable source for the images in assets/brand/. Open with one of:
+    brand.html?light    README banner, light theme   1280 x 500
+    brand.html?dark     README banner, dark theme    1280 x 500
+    brand.html?social   link preview image           1280 x 640
+  Colours and type come from docs/design/spec.md. Export steps are in ../README.md.
+-->
+<style>
+  @font-face { font-family: "Public Sans"; src: url("../../../docs/design/prototype/fonts/public-sans-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; }
+  :root {
+    --bg: #EDF1ED; --text: #17211C; --soft: #4A5850; --ground: #17211C;
+    --paper: #FFFFFF; --ink: #17211C; --rule: #CBD5CE; --rule-strong: #75837A;
+    --green: #17593F; --tint: #E3EFE8; --canary: #FFF1AE;
+  }
+  .dark { --bg: #17211C; --text: #FFFFFF; --soft: #CBD5CE; --ground: #75837A; }
+  body { margin: 0; background: var(--bg); }
+  svg { display: block; font-family: "Public Sans"; }
+  .title { font-size: 86px; font-weight: 750; letter-spacing: -2.4px; fill: var(--text); }
+  .tag { font-size: 42px; font-weight: 500; letter-spacing: -.5px; fill: var(--soft); }
+  .num { font-size: 40px; font-weight: 750; text-anchor: middle; }
+  .line { fill: none; stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; }
+  .solid { fill: var(--paper); stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; }
+</style>
+<svg id="art" xmlns="http://www.w3.org/2000/svg" width="1280">
+  <g id="words">
+    <!-- logo mark, from the prototype -->
+    <g transform="translate(49.4 40) scale(2.6)">
+      <path d="M3 2h17l5 5v19H3z" fill="#17593F"/><path d="M20 2v5h5z" fill="#FFF1AE"/>
+      <path d="m8 15 4 4 8-8" fill="none" stroke="#fff" stroke-width="3"/>
+    </g>
+    <text class="title"><tspan x="54" y="206">Cybersecurity</tspan><tspan x="54" y="294">Advisor for</tspan><tspan x="54" y="382">Small Business</tspan></text>
+    <text class="tag" x="57" y="450">Know what to fix first.</text>
+  </g>
+
+  <!-- the report sheet is the shop front -->
+  <g id="shop">
+    <path d="M764 44H1148L1196 92V456H764z" fill="var(--paper)"/>
+    <path d="M1148 44V92H1196z" fill="var(--rule)"/>
+    <!-- report heading lines, where a shop sign would be -->
+    <path d="M796 76H972" stroke="var(--ink)" stroke-width="12"/>
+    <path d="M796 102H1090" stroke="var(--rule)" stroke-width="8"/>
+    <g id="awning"></g>
+
+    <!-- window with a laptop on a desk -->
+    <rect x="792" y="240" width="200" height="158" fill="var(--tint)" stroke="var(--ink)" stroke-width="5"/>
+    <path class="solid" d="M838 296H942V366H838z"/>
+    <path d="M822 370H958" stroke="var(--ink)" stroke-width="10" stroke-linecap="round"/>
+
+    <!-- door, letter slot with an envelope, key left in the lock -->
+    <path class="solid" d="M1026 456V230H1172V456"/>
+    <path d="M1046 250H1152V288H1046z" fill="var(--tint)" stroke="var(--ink)" stroke-width="5"/>
+    <path class="solid" d="M1050 338H1126V394H1050z"/>
+    <path class="line" d="M1050 394L1088 362L1126 394"/>
+    <path d="M1044 336H1130" stroke="var(--ink)" stroke-width="10" stroke-linecap="round"/>
+    <circle cx="1151" cy="312" r="7" fill="var(--ink)"/>
+    <path class="line" d="M1151 314V332"/><circle class="line" cx="1151" cy="343" r="10"/>
+
+    <path d="M724 456H1236" stroke="var(--ground)" stroke-width="6"/>
+
+    <!-- findings, in the order to fix them -->
+    <g><circle cx="1038" cy="412" r="33" fill="var(--green)" stroke="var(--paper)" stroke-width="5"/><text class="num" x="1038" y="426" fill="#fff">1</text></g>
+    <g><circle class="solid" cx="948" cy="292" r="29"/><text class="num" x="948" y="306" fill="var(--ink)">2</text></g>
+    <g><circle class="solid" cx="1200" cy="312" r="29"/><text class="num" x="1200" y="326" fill="var(--ink)">3</text></g>
+  </g>
+</svg>
+<script>
+  const kind = location.search.slice(1) || "light", social = kind === "social";
+  document.body.className = kind;
+  const height = social ? 640 : 500, art = document.getElementById("art");
+  art.setAttribute("height", height);
+  art.setAttribute("viewBox", `0 0 1280 ${height}`);
+  if (social) for (const id of ["words", "shop"]) document.getElementById(id).setAttribute("transform", "translate(0 70)");
+  // Awning: nine stripes with rounded ends.
+  const w = 52, left = 746;
+  document.getElementById("awning").innerHTML = Array.from({ length: 9 }, (_, i) =>
+    `<path d="M${left + i * w} 124h${w}v58a${w / 2} ${w / 2} 0 0 1 -${w} 0z" fill="var(--${i % 2 ? "tint" : "green"})"/>`).join("");
+</script>
+</html>

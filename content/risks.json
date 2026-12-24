@@ -1,0 +1,12 @@
+{
+  "status": "DRAFT",
+  "version": "0.2.0",
+  "about": "Listed in the fixed order used to break ties.",
+  "risks": [
+    { "id": "invoice", "name": "You pay a fake invoice", "about": "A thief poses as a supplier, a customer or your boss, and the money goes to them.", "csf": ["PR.AT-01", "PR.AA-05"], "sp800_53": ["AT-2(3)", "AC-3(2)", "AC-5"] },
+    { "id": "locked", "name": "Your files get locked and work stops", "about": "Harmful software locks or wipes your files, and you can't work until you get them back.", "csf": ["PR.DS-11", "PR.PS-02", "DE.CM-09"], "sp800_53": ["CP-9", "SI-2", "SI-3"] },
+    { "id": "email", "name": "Someone gets into a work email account", "about": "They can read your mail, write to customers as you, and reset your other passwords.", "csf": ["PR.AA-03", "PR.AA-01"], "sp800_53": ["IA-2", "IA-5"] },
+    { "id": "lost", "name": "A lost phone or laptop exposes customer details", "about": "Whoever finds or steals the device can open what is on it.", "csf": ["PR.DS-01"], "sp800_53": ["AC-19", "SC-28"] },
+    { "id": "leaver", "name": "A past worker or helper still has access", "about": "An account or password nobody turned off is used by them, or by someone who steals it.", "csf": ["PR.AA-05", "GV.SC-10"], "sp800_53": ["AC-2", "PS-4", "PS-7"] }
+  ]
+}

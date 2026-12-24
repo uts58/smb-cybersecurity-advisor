@@ -1,0 +1,77 @@
+{
+  "status": "DRAFT",
+  "version": "0.2.0",
+  "about": "Made-up businesses. expected is what the rules give today, frozen so that any change to the rules shows up.",
+  "examples": [
+    {
+      "id": "fernhollow",
+      "name": "Fernhollow Plumbing & Heating",
+      "about": "The sample business in the design prototype, with the same answers.",
+      "people": "team",
+      "answers": {"second_step": "some", "passwords": "manager", "leavers": "when_remember", "payment_check": "one_person", "bank_changes": "reply", "virus": "checked", "updates": "some", "copy": "same_place", "copy_test": "not_sure", "device_lock": "not_sure", "data_kept": ["contact", "bank"], "fake_email": "no", "helpers": "not_sure", "work_stop": "most", "who_to_call": "in_mind"},
+      "expected": {
+        "risks": [["invoice", "high"], ["locked", "high"], ["email", "high"], ["leaver", "medium"], ["lost", "medium"]],
+        "steps": [["call_first", "this_month"], ["second_person", "this_month"], ["updates", "this_month"], ["second_step", "this_month"], ["backup", "three_months"], ["who_to_call", "three_months"], ["training", "three_months"], ["close_accounts", "three_months"], ["lock_devices", "three_months"], ["helper_access", "year"], ["review", "year"]],
+        "notes": [],
+        "outcome": null,
+        "mostly_guesses": false
+      }
+    },
+    {
+      "id": "marrow_lane",
+      "name": "Marrow Lane Dental",
+      "about": "A dental office that holds health details and is doing well.",
+      "people": "team",
+      "answers": {"second_step": "everyone", "passwords": "browser", "leavers": "same_day", "payment_check": "always", "bank_changes": "call", "virus": "checked", "updates": "all", "copy": "separate", "copy_test": "long_ago", "device_lock": "all_lock", "data_kept": ["contact", "health"], "fake_email": "some", "helpers": "known", "work_stop": "all", "who_to_call": "in_mind"},
+      "expected": {
+        "risks": [["email", "low"], ["lost", "low"], ["leaver", "low"], ["invoice", "low"], ["locked", "low"]],
+        "steps": [["test_copy", "year"], ["who_to_call", "year"], ["training", "year"], ["keep_less", "year"]],
+        "notes": ["special_data"],
+        "outcome": "all_low",
+        "mostly_guesses": false
+      }
+    },
+    {
+      "id": "juniper",
+      "name": "Juniper Books",
+      "about": "A bookkeeper who works alone and holds clients' ID numbers.",
+      "people": "solo",
+      "answers": {"second_step": "none", "passwords": "memory", "leavers": "nobody_left", "bank_changes": "reply", "virus": "unchecked", "updates": "all", "copy": "same_place", "copy_test": "never", "device_lock": "all_lock", "data_kept": ["contact", "bank", "id_number"], "fake_email": "no", "helpers": "no", "work_stop": "all", "who_to_call": "in_mind"},
+      "expected": {
+        "risks": [["invoice", "high"], ["locked", "high"], ["email", "high"], ["lost", "low"], ["leaver", "low"]],
+        "steps": [["call_first", "this_month"], ["second_step", "this_month"], ["backup", "this_month"], ["payment_alerts", "this_month"], ["virus", "three_months"], ["who_to_call", "three_months"], ["training", "three_months"], ["password_manager", "three_months"], ["keep_less", "year"], ["review", "year"]],
+        "notes": ["special_data"],
+        "outcome": null,
+        "mostly_guesses": false
+      }
+    },
+    {
+      "id": "two_kettles",
+      "name": "Two Kettles Cafe",
+      "about": "A cafe that shares passwords, keeps little data and barely needs computers.",
+      "people": "team",
+      "answers": {"second_step": "none", "passwords": "shared", "leavers": "when_remember", "payment_check": "one_person", "bank_changes": "never_happens", "virus": "unchecked", "updates": "some", "copy": "none", "device_lock": "some_open", "data_kept": ["contact"], "fake_email": "no", "helpers": "no", "work_stop": "hardly_any", "who_to_call": "in_mind"},
+      "expected": {
+        "risks": [["email", "high"], ["locked", "medium"], ["invoice", "medium"], ["leaver", "low"], ["lost", "low"]],
+        "steps": [["second_step", "this_month"], ["training", "this_month"], ["password_manager", "this_month"], ["call_first", "this_month"], ["second_person", "three_months"], ["updates", "three_months"], ["backup", "three_months"], ["virus", "three_months"], ["who_to_call", "three_months"], ["close_accounts", "year"], ["lock_devices", "year"], ["review", "year"]],
+        "notes": [],
+        "outcome": null,
+        "mostly_guesses": false
+      }
+    },
+    {
+      "id": "harbor",
+      "name": "Harbor Lane Print",
+      "about": "An owner who isn't sure about anything.",
+      "people": "team",
+      "answers": {"second_step": "not_sure", "passwords": "not_sure", "leavers": "not_sure", "payment_check": "not_sure", "bank_changes": "not_sure", "virus": "not_sure", "updates": "not_sure", "copy": "not_sure", "copy_test": "not_sure", "device_lock": "not_sure", "data_kept": "not_sure", "fake_email": "not_sure", "helpers": "not_sure", "work_stop": "not_sure", "who_to_call": "not_sure"},
+      "expected": {
+        "risks": [["invoice", "high"], ["locked", "high"], ["leaver", "medium"], ["email", "medium"], ["lost", "medium"]],
+        "steps": [["call_first", "this_month"], ["second_person", "this_month"], ["updates", "this_month"], ["backup", "this_month"], ["virus", "three_months"], ["who_to_call", "three_months"], ["training", "three_months"], ["close_accounts", "three_months"], ["second_step", "three_months"], ["lock_devices", "year"], ["helper_access", "year"], ["password_manager", "year"], ["review", "year"]],
+        "notes": [],
+        "outcome": null,
+        "mostly_guesses": true
+      }
+    }
+  ]
+}

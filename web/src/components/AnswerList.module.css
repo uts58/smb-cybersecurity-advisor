@@ -1,0 +1,31 @@
+.title {
+  padding: var(--s3) var(--s5);
+  border-top: 1px solid var(--rule);
+  background: var(--desk);
+}
+.section:first-child > .title {
+  border-top: 0;
+}
+.row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--s1) var(--s4);
+  padding: var(--s3) var(--s5);
+  border-top: 1px solid var(--rule);
+}
+.answer {
+  grid-column: 1;
+  font-weight: 700;
+}
+.missing {
+  font-size: var(--text-small);
+  font-weight: 400;
+  color: var(--ink-2);
+}
+.notSure {
+  font-weight: 400;
+}
+.change {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}

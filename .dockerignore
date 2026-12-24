@@ -14,3 +14,6 @@ data/chat_history/
 
 # Docs and local notes, not used at runtime
 *.md
+
+# The website is a separate project with its own build
+web/

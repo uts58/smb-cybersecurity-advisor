@@ -1,0 +1,8 @@
+.example {
+  padding-top: var(--s5);
+  border-top: 1px solid var(--rule-strong);
+}
+.example > * + *,
+.form > * + * {
+  margin-top: var(--s5);
+}

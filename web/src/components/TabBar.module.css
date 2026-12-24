@@ -1,0 +1,33 @@
+.tabs {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  border-top: 1px solid var(--rule-strong);
+  background: var(--paper);
+}
+.tabs a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.75rem;
+  border-top: 3px solid transparent;
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+  text-decoration: none;
+}
+.tabs a[aria-current] {
+  border-top-color: var(--green);
+  color: var(--green);
+  font-weight: 700;
+}
+.tabs a:focus-visible {
+  outline-offset: -4px;
+}
+@media (min-width: 60rem) {
+  .tabs {
+    display: none;
+  }
+}
