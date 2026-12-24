@@ -10,22 +10,6 @@ services:
     networks:
       - cyber-net
 
-  tei:
-    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.9.3
-    ports:
-      - "127.0.0.1:8002:80"
-    command: --model-id intfloat/e5-small-v2 --port 80
-    volumes:
-      - tei_cache:/data
-    networks:
-      - cyber-net
-    healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://localhost/health || exit 1"]
-      interval: 15s
-      timeout: 10s
-      retries: 12
-      start_period: 120s
-
   mcp-server:
     build: .
     command: python -m mcp_server
@@ -35,16 +19,16 @@ services:
       - CHROMA_HOST=chroma
       - CHROMA_PORT=8000
       - MCP_PORT=8001
-      - TEI_URL=http://tei:80
       # No value: passed through from .env or the shell only if set there
-      - TEI_MODEL
+      - EMBEDDING_BASE_URL
+      - EMBEDDING_API_KEY
+      - EMBEDDING_MODEL
+      - EMBEDDING_BATCH_SIZE
       - CHROMA_COLLECTION
       - KB_PATH
     depends_on:
       chroma:
         condition: service_started
-      tei:
-        condition: service_healthy
     networks:
       - cyber-net
     healthcheck:
@@ -52,7 +36,9 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
-      start_period: 30s
+      # The port opens once the knowledge base is loaded. The first load makes
+      # about 40 calls to the embedding vendor, more slowly if rate limited.
+      start_period: 600s
 
   app:
     build: .
@@ -61,12 +47,15 @@ services:
     environment:
       - CHROMA_HOST=chroma
       - CHROMA_PORT=8000
-      - GROQ_API_KEY=${GROQ_API_KEY}
       - MCP_SERVER_URL=http://mcp-server:8001/mcp
       - LANGFUSE_HOST=http://langfuse-server:3000
       - LANGFUSE_PUBLIC_KEY=${LANGFUSE_PUBLIC_KEY:-}
       - LANGFUSE_SECRET_KEY=${LANGFUSE_SECRET_KEY:-}
       # No value: passed through from .env or the shell only if set there
+      - LLM_BASE_URL
+      - LLM_API_KEY
+      - LLM_MODEL
+      - GROQ_API_KEY
       - PROMPT_VERSION
     volumes:
       - chat_history:/app/data/chat_history
@@ -83,4 +72,3 @@ networks:
 volumes:
   chroma_data:
   chat_history:
-  tei_cache:

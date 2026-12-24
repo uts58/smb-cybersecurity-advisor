@@ -3,23 +3,39 @@ import threading
 
 from langchain_core.messages import HumanMessage, AIMessage, SystemMessage
 from langchain.agents import create_agent
-from langchain_groq import ChatGroq
 from langchain_mcp_adapters.client import MultiServerMCPClient
+from langchain_openai import ChatOpenAI
 from langfuse import Langfuse
 from langfuse.langchain import CallbackHandler as LangfuseHandler
+from openai import APIError
 
 import prompts
+from vendor import Endpoint
 
 from .config import Settings
 
-_MODEL = "llama-3.3-70b-versatile"
+
+def build_chat_model(chat: Endpoint, temperature: float = 0.3) -> ChatOpenAI:
+    return ChatOpenAI(
+        model=chat.model,
+        base_url=chat.base_url,
+        api_key=chat.api_key,
+        temperature=temperature,
+        timeout=60,
+        # Other vendors implement chat completions, not OpenAI's Responses API.
+        use_responses_api=False,
+    )
 
 
 class MCPAgent:
-    """LangGraph ReAct agent connected to a remote MCP HTTP server."""
+    """LangGraph ReAct agent connected to a remote MCP HTTP server.
 
-    def __init__(self):
+    ``chat`` is the chat vendor to use; without it, the ``LLM_*`` settings apply.
+    """
+
+    def __init__(self, chat: Endpoint | None = None):
         self._settings = Settings()
+        self._chat = chat or self._settings.chat_endpoint()
         self._loop = asyncio.new_event_loop()
         self._thread = threading.Thread(target=self._loop.run_forever, daemon=True)
         self._thread.start()
@@ -28,11 +44,6 @@ class MCPAgent:
 
     async def _init(self):
         s = self._settings
-        llm = ChatGroq(
-            model=_MODEL,
-            temperature=0.3,
-            groq_api_key=s.groq_api_key,
-        )
         client = MultiServerMCPClient(
             {
                 "smb-cybersecurity-advisor": {
@@ -41,8 +52,15 @@ class MCPAgent:
                 }
             }
         )
-        tools = await client.get_tools()
-        self._graph = create_agent(llm, tools)
+        try:
+            tools = await client.get_tools()
+        except Exception as e:
+            raise ConnectionError(
+                f"Could not reach the MCP server at {s.mcp_server_url}. On its first "
+                "start it loads the knowledge base before accepting connections; "
+                "check its log, then try again."
+            ) from e
+        self._graph = create_agent(build_chat_model(self._chat), tools)
 
         if s.langfuse_enabled:
             Langfuse(
@@ -70,5 +88,11 @@ class MCPAgent:
         if self._settings.langfuse_enabled:
             config["callbacks"] = [LangfuseHandler()]
 
-        result = await self._graph.ainvoke({"messages": lc_messages}, config=config)
+        try:
+            result = await self._graph.ainvoke({"messages": lc_messages}, config=config)
+        except APIError as e:
+            raise RuntimeError(
+                f"Chat request to {self._chat.base_url} (model {self._chat.model!r}) "
+                f"failed: {self._chat.redact(str(e))}"
+            ) from None
         return result["messages"][-1].content
