@@ -1,6 +1,6 @@
 {
   "status": "DRAFT",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "about": "A step is shown when any condition under show_if matches. order_by puts steps in a fixed order. Cost is a rough label for a small business, by judgment. people limits a step to businesses of that size.",
   "order_by": ["highest current level among the risks it lowers", "help, high first", "effort_hours, least first", "cost, cheapest first", "order"],
   "groups": {
@@ -126,7 +126,7 @@
       "id": "keep_less", "order": 15, "name": "Get rid of sensitive details you no longer need",
       "in_place": "Sensitive details are deleted when no longer needed",
       "show_if": [{ "data_kept": ["card", "id_number", "health"] }],
-      "risks": ["email", "lost", "leaver"], "help": "low", "effort": "Half a day", "effort_hours": 4, "cost": "free", "who": "You",
+      "risks": ["lost", "leaver"], "help": "low", "effort": "Half a day", "effort_hours": 4, "cost": "free", "who": "You",
       "how": ["List where you keep card, ID or health details, including old emails.", "Check how long you must keep them before deleting anything.", "Delete what you no longer need."],
       "csf": ["ID.AM-07", "ID.AM-08"], "sp800_53": ["SI-12(1)", "SI-12(3)"], "source": "cswp50"
     },

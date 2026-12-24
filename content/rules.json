@@ -1,6 +1,6 @@
 {
   "status": "DRAFT",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "judgment": "These levels are our judgment, based on your answers. They are not measurements, odds or an audit.",
   "how_to_read": "For each risk, 'likely' and 'harm' are worked out separately. Check high first, then medium. The first condition that matches wins; otherwise use 'otherwise'. Every question named in a condition must match. With at_least, that many must match. data_kept matches if any listed item was picked. basis says whether NIST guidance supports the condition or it is only our judgment; no NIST source sets the level itself.",
   "levels": ["low", "medium", "high"],
@@ -75,12 +75,9 @@
         "otherwise": { "level": "low", "why": "A stolen password alone wouldn't get anyone in." }
       },
       "harm": {
-        "high": [
-          { "if": { "data_kept": ["card", "id_number", "health"] }, "why": "Your mailbox may hold card, ID or health details about people.", "basis": "judgment" },
-          { "if": { "data_kept": ["bank"] }, "why": "Your mailbox may hold bank details, which a thief can use to redirect payments.", "basis": "judgment" }
-        ],
+        "high": [],
         "medium": [],
-        "otherwise": { "level": "medium", "why": "Someone in your email can pose as you and reset other passwords." }
+        "otherwise": { "level": "high", "why": "Someone inside your email can reset your other passwords and send fake invoices in your name." }
       }
     },
     "lost": {
@@ -99,9 +96,9 @@
         ],
         "medium": [
           { "if": { "data_kept": ["bank"] }, "why": "Your devices may hold people's bank details.", "basis": "judgment" },
-          { "if": { "who_to_call": ["no"] }, "why": "You keep mostly contact details, but you wouldn't know who to call.", "basis": "judgment" }
+          { "if": { "who_to_call": ["no"] }, "why": "You keep little sensitive information, but you wouldn't know who to call.", "basis": "judgment" }
         ],
-        "otherwise": { "level": "low", "why": "You keep only contact details, which do less harm if they leak." }
+        "otherwise": { "level": "low", "why": "You keep little that would do harm if it leaked." }
       }
     },
     "leaver": {

@@ -1,6 +1,6 @@
 {
   "status": "DRAFT",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "about": "Made-up businesses. expected is what the rules give today, frozen so that any change to the rules shows up.",
   "examples": [
     {
@@ -36,10 +36,10 @@
       "name": "Juniper Books",
       "about": "A bookkeeper who works alone and holds clients' ID numbers.",
       "people": "solo",
-      "answers": {"second_step": "none", "passwords": "memory", "leavers": "nobody_left", "payment_check": "one_person", "bank_changes": "reply", "virus": "unchecked", "updates": "all", "copy": "same_place", "copy_test": "never", "device_lock": "all_lock", "data_kept": ["contact", "bank", "id_number"], "fake_email": "no", "helpers": "no", "work_stop": "all", "who_to_call": "in_mind"},
+      "answers": {"second_step": "none", "passwords": "memory", "leavers": "nobody_left", "bank_changes": "reply", "virus": "unchecked", "updates": "all", "copy": "same_place", "copy_test": "never", "device_lock": "all_lock", "data_kept": ["contact", "bank", "id_number"], "fake_email": "no", "helpers": "no", "work_stop": "all", "who_to_call": "in_mind"},
       "expected": {
         "risks": [["invoice", "high"], ["locked", "high"], ["email", "high"], ["lost", "low"], ["leaver", "low"]],
-        "steps": [["call_first", "this_month"], ["second_step", "this_month"], ["backup", "this_month"], ["payment_alerts", "this_month"], ["virus", "three_months"], ["who_to_call", "three_months"], ["training", "three_months"], ["password_manager", "three_months"], ["keep_less", "three_months"], ["review", "year"]],
+        "steps": [["call_first", "this_month"], ["second_step", "this_month"], ["backup", "this_month"], ["payment_alerts", "this_month"], ["virus", "three_months"], ["who_to_call", "three_months"], ["training", "three_months"], ["password_manager", "three_months"], ["keep_less", "year"], ["review", "year"]],
         "notes": ["special_data"],
         "outcome": null,
         "mostly_guesses": false
@@ -52,10 +52,10 @@
       "people": "team",
       "answers": {"second_step": "none", "passwords": "shared", "leavers": "when_remember", "payment_check": "one_person", "bank_changes": "never_happens", "virus": "unchecked", "updates": "some", "copy": "none", "device_lock": "some_open", "data_kept": ["contact"], "fake_email": "no", "helpers": "no", "work_stop": "hardly_any", "who_to_call": "in_mind"},
       "expected": {
-        "risks": [["locked", "medium"], ["email", "medium"], ["invoice", "medium"], ["leaver", "low"], ["lost", "low"]],
-        "steps": [["call_first", "this_month"], ["second_person", "this_month"], ["updates", "this_month"], ["second_step", "this_month"], ["backup", "three_months"], ["virus", "three_months"], ["who_to_call", "three_months"], ["training", "three_months"], ["password_manager", "three_months"], ["close_accounts", "year"], ["lock_devices", "year"]],
+        "risks": [["email", "high"], ["locked", "medium"], ["invoice", "medium"], ["leaver", "low"], ["lost", "low"]],
+        "steps": [["second_step", "this_month"], ["training", "this_month"], ["password_manager", "this_month"], ["call_first", "this_month"], ["second_person", "three_months"], ["updates", "three_months"], ["backup", "three_months"], ["virus", "three_months"], ["who_to_call", "three_months"], ["close_accounts", "year"], ["lock_devices", "year"], ["review", "year"]],
         "notes": [],
-        "outcome": "no_high",
+        "outcome": null,
         "mostly_guesses": false
       }
     },

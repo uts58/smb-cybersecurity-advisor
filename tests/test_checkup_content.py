@@ -48,7 +48,9 @@ def test_best_answers_raise_no_alarm(people):
     result = check.evaluate(CONTENT, people, BEST)
     assert set(levels(result).values()) == {"low"}
     assert result["outcome"] == "all_low"
-    assert result["steps"] == [] and result["notes"] == []
+    # Working alone, there is no second person to check payments, so alerts are always suggested.
+    assert result["steps"] == ([{"id": "payment_alerts", "when": "year"}] if people == "solo" else [])
+    assert result["notes"] == []
 
 
 @pytest.mark.parametrize("people", ["solo", "team"])
@@ -62,20 +64,38 @@ def test_worst_answers(people):
     assert result["steps"][-1] == {"id": "review", "when": "year"}
 
 
-def test_size_changes_steps_but_not_levels():
-    solo, team = (check.evaluate(CONTENT, p, WORST) for p in ("solo", "team"))
+def test_working_alone_skips_the_payment_question():
+    answers = {q: a for q, a in WORST.items() if q != "payment_check"}
+    solo = check.evaluate(CONTENT, "solo", answers)
+    assert solo == check.evaluate(CONTENT, "solo", {**answers, "payment_check": "always"})
+    team = check.evaluate(CONTENT, "team", WORST)
     assert solo["risks"] == team["risks"]
     ids = [{s["id"] for s in r["steps"]} for r in (solo, team)]
     assert ids[0] ^ ids[1] == {"payment_alerts", "second_person"}
+    with pytest.raises(ValueError, match="no answer for payment_check"):
+        check.evaluate(CONTENT, "team", answers)
 
 
-def test_no_copy_skips_the_copy_test():
-    no_copy = {**BEST, "copy": "none", "work_stop": "all"}
+@pytest.mark.parametrize("left_over", ["this_year", check.NOT_SURE])
+def test_no_copy_skips_the_copy_test(left_over):
+    no_copy = {**BEST, "copy": "none", "work_stop": "all", "copy_test": left_over}
     skipped = {q: a for q, a in no_copy.items() if q != "copy_test"}
     result = check.evaluate(CONTENT, "team", skipped)
     assert result == check.evaluate(CONTENT, "team", no_copy)
-    contradiction = {**no_copy, "copy": "separate", "copy_test": "no_copy"}
-    assert check.evaluate(CONTENT, "team", contradiction) == result
+    assert next(r for r in result["risks"] if r["id"] == "locked")["harm"] == "high"
+
+
+@pytest.mark.parametrize("change, level", [
+    ({"second_step": "none"}, "high"),
+    ({"second_step": "some"}, "medium"),
+    ({"second_step": "some", "fake_email": "no"}, "high"),
+    ({"second_step": "some", "passwords": "shared"}, "high"),
+    ({}, "low"),
+])
+@pytest.mark.parametrize("data", [["none"], ["contact"], ["health"]])
+def test_email_level_does_not_depend_on_data_kept(change, level, data):
+    result = check.evaluate(CONTENT, "team", {**BEST, "data_kept": data, **change})
+    assert levels(result)["email"] == level
 
 
 def test_not_sure_is_marked_and_says_what_could_change():
@@ -94,6 +114,7 @@ def test_sensitive_data_adds_a_note_without_raising_a_well_run_business(data):
 
 @pytest.mark.parametrize("change", [
     {"copy": "maybe"}, {"data_kept": []}, {"data_kept": "bank"}, {"data_kept": ["bank", check.NOT_SURE]},
+    {"data_kept": ["none", "bank"]}, {"copy_test": "no_copy"},
     {"copy": ["none"]}, {"extra": "yes"},
 ])
 def test_bad_answers_are_refused(change):
@@ -128,7 +149,7 @@ def test_catches_a_safer_answer_that_raises_a_risk(content):
 
 def test_catches_a_level_that_cannot_be_reached(content):
     content["rules"]["rules"]["lost"]["harm"]["high"] = []
-    assert "lost can never be high" in check.check_levels(content)
+    assert "lost can never be high for a team business" in check.check_levels(content)
 
 
 def test_catches_not_sure_counted_as_the_best_answer(content):

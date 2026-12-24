@@ -41,16 +41,20 @@ def matches(condition, answers):
     return hits if len(hits) >= condition.get("at_least", len(condition["if"])) else []
 
 
-def resolve(content, given):
-    """Check the answers, then fill in 'not sure' and skipped ones. Returns (answers, unsure)."""
+def resolve(content, people, given):
+    """Check the answers, then fill in 'not sure' and skipped ones. Returns (answers, unsure).
+
+    An answer to a question that should have been skipped is ignored.
+    """
     questions = by_id(content["questions"]["questions"])
     if unknown := set(given) - set(questions):
         raise ValueError(f"unknown questions: {sorted(unknown)}")
     answers, unsure = {}, set()
     for qid, q in questions.items():
+        if any({"people": people, **given}.get(k) in v for k, v in q.get("skip_when", {}).items()):
+            answers[qid] = q.get("skipped_as")
+            continue
         if qid not in given:
-            if any(given.get(k) in v for k, v in q.get("skip_when", {}).items()):
-                continue
             raise ValueError(f"no answer for {qid}")
         value = given[qid]
         if value == NOT_SURE:
@@ -60,13 +64,10 @@ def resolve(content, given):
         if multi == isinstance(value, str):
             raise ValueError(f"{qid} takes {'a list' if multi else 'one answer'}")
         chosen = frozenset(value) if multi else frozenset([value])
-        if not chosen or chosen - {o["id"] for o in q["options"]}:
+        alone = {o["id"] for o in q["options"] if o.get("exclusive")}
+        if not chosen or chosen - {o["id"] for o in q["options"]} or (len(chosen) > 1 and chosen & alone):
             raise ValueError(f"bad answer for {qid}: {value!r}")
         answers[qid] = chosen if multi else value
-    for rule in content["questions"]["implies"]:
-        if all(answers.get(q) in wanted for q, wanted in rule["when"].items()):
-            answers.update(rule["then"])
-            unsure -= set(rule["then"])
     return answers, unsure
 
 
@@ -91,25 +92,25 @@ def questions_used(content, risk_id):
     return [q["id"] for q in content["questions"]["questions"] if q["id"] in found]
 
 
-def what_if(content, risk_id, given, qid):
+def what_if(content, risk_id, people, given, qid):
     """Every level this risk could take once one 'not sure' question is answered."""
     q = by_id(content["questions"]["questions"])[qid]
     options = [[o["id"]] if q.get("multi") else o["id"] for o in q["options"]]
-    return {rate_risk(content, risk_id, resolve(content, {**given, qid: o})[0])[0] for o in options}
+    return {rate_risk(content, risk_id, resolve(content, people, {**given, qid: o})[0])[0] for o in options}
 
 
 def evaluate(content, people, given):
     """Answers in; ranked risks, plan steps and notes out."""
     if people not in by_id(content["questions"]["setup"]["options"]):
         raise ValueError(f"unknown size: {people}")
-    answers, unsure = resolve(content, given)
+    answers, unsure = resolve(content, people, given)
     results = []
     for position, risk in enumerate(content["risks"]["risks"]):
         level, likely, harm = rate_risk(content, risk["id"], answers)
         opened = []
         for qid in questions_used(content, risk["id"]):
             if qid in unsure:
-                reach = {RANK[x] for x in what_if(content, risk["id"], given, qid)}
+                reach = {RANK[x] for x in what_if(content, risk["id"], people, given, qid)}
                 opened.append({
                     "question": qid,
                     "could_drop": LEVELS[min(reach)] if min(reach) < RANK[level] else None,
@@ -185,10 +186,12 @@ def check_references(content):
     for qid, q in questions.items():
         assumed = q["assumed"] if q.get("multi") else [q["assumed"]]
         answers_exist({qid: assumed}, "assumed")
-        answers_exist(q.get("skip_when", {}), qid)
-    for rule in content["questions"]["implies"]:
-        answers_exist(rule["when"], "implies")
-        answers_exist({q: [a] for q, a in rule["then"].items()}, "implies")
+        skip = dict(q.get("skip_when", {}))
+        sizes = {o["id"] for o in content["questions"]["setup"]["options"]}
+        problems += [f"{qid}: unknown size {s}" for s in skip.pop("people", []) if s not in sizes]
+        answers_exist(skip, qid)
+        if "skipped_as" in q:
+            answers_exist({qid: [q["skipped_as"]]}, "skipped_as")
     for note in content["rules"]["notes"]:
         answers_exist(note["if"], note["id"])
     for risk_id, rule in content["rules"]["rules"].items():
@@ -236,8 +239,10 @@ def choices(question):
     ranks = {o["id"]: o["rank"] for o in question["options"]}
     if not question.get("multi"):
         return list(ranks.items())
-    groups = (c for n in range(1, len(ranks) + 1) for c in combinations(ranks, n))
-    return [(c, max(ranks[i] for i in c)) for c in groups]
+    alone = [o["id"] for o in question["options"] if o.get("exclusive")]
+    mixable = [i for i in ranks if i not in alone]
+    groups = (c for n in range(1, len(mixable) + 1) for c in combinations(mixable, n))
+    return [*(((i,), ranks[i]) for i in alone), *((c, max(ranks[i] for i in c)) for c in groups)]
 
 
 def check_levels(content):
@@ -251,18 +256,18 @@ def check_levels(content):
             problems.append(f"{q['id']}: 'not sure' counts as the best answer")
 
     safest = {q["id"]: min(choices(q), key=lambda c: c[1])[0] for q in questions.values()}
-    for risk_id in by_id(content["risks"]["risks"]):
+    for people, risk_id in product(("solo", "team"), by_id(content["risks"]["risks"])):
         used = questions_used(content, risk_id)
         real = [choices(questions[q]) for q in used]
 
         @cache
         def rated(values):
-            answers, _ = resolve(content, {**safest, **dict(zip(used, values))})
+            answers, _ = resolve(content, people, {**safest, **dict(zip(used, values))})
             level, likely, harm = rate_risk(content, risk_id, answers)
             return RANK[level], RANK[likely[0]], RANK[harm[0]]
 
         seen = {rated(values)[0] for values in product(*([v for v, _ in c] + [NOT_SURE] for c in real))}
-        problems += [f"{risk_id} can never be {level}" for level in LEVELS if RANK[level] not in seen]
+        problems += [f"{risk_id} can never be {level} for a {people} business" for level in LEVELS if RANK[level] not in seen]
         for combo in product(*real):
             values, here = tuple(v for v, _ in combo), None
             for i, (_, rank) in enumerate(combo):
@@ -282,18 +287,17 @@ def check_every_risk_has_a_step(content):
     questions = by_id(content["questions"]["questions"])
     safest = {q["id"]: min(choices(q), key=lambda c: c[1])[0] for q in questions.values()}
     steps = [s for s in content["steps"]["steps"] if "show_if" in s]
-    for risk_id in by_id(content["risks"]["risks"]):
+    for people, risk_id in product(("solo", "team"), by_id(content["risks"]["risks"])):
         used = questions_used(content, risk_id)
         for values in product(*([v for v, _ in choices(questions[q])] for q in used)):
-            answers, _ = resolve(content, {**safest, **dict(zip(used, values))})
+            answers, _ = resolve(content, people, {**safest, **dict(zip(used, values))})
             if rate_risk(content, risk_id, answers)[0] == "low":
                 continue
-            for people in ("solo", "team"):
-                if not any(
-                    risk_id in s["risks"] and s.get("people", people) == people
-                    and any(matches({"if": c}, answers) for c in s["show_if"]) for s in steps
-                ):
-                    problems.add(f"{risk_id} can be Medium or High with no step for a {people} business")
+            if not any(
+                risk_id in s["risks"] and s.get("people", people) == people
+                and any(matches({"if": c}, answers) for c in s["show_if"]) for s in steps
+            ):
+                problems.add(f"{risk_id} can be Medium or High with no step for a {people} business")
     return sorted(problems)
 
 
