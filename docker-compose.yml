@@ -2,9 +2,9 @@ services:
   chroma:
     image: chromadb/chroma:1.5.9
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     volumes:
-      - chroma_data:/chroma/chroma
+      - chroma_data:/data
     environment:
       - IS_PERSISTENT=TRUE
     networks:
@@ -13,7 +13,7 @@ services:
   tei:
     image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.9.3
     ports:
-      - "8002:80"
+      - "127.0.0.1:8002:80"
     command: --model-id intfloat/e5-small-v2 --port 80
     volumes:
       - tei_cache:/data
@@ -30,12 +30,16 @@ services:
     build: .
     command: python -m mcp_server
     ports:
-      - "8001:8001"
+      - "127.0.0.1:8001:8001"
     environment:
       - CHROMA_HOST=chroma
       - CHROMA_PORT=8000
       - MCP_PORT=8001
       - TEI_URL=http://tei:80
+      # No value: passed through from .env or the shell only if set there
+      - TEI_MODEL
+      - CHROMA_COLLECTION
+      - KB_PATH
     depends_on:
       chroma:
         condition: service_started
@@ -62,6 +66,10 @@ services:
       - LANGFUSE_HOST=http://langfuse-server:3000
       - LANGFUSE_PUBLIC_KEY=${LANGFUSE_PUBLIC_KEY:-}
       - LANGFUSE_SECRET_KEY=${LANGFUSE_SECRET_KEY:-}
+      # No value: passed through from .env or the shell only if set there
+      - PROMPT_VERSION
+    volumes:
+      - chat_history:/app/data/chat_history
     depends_on:
       mcp-server:
         condition: service_healthy
@@ -74,4 +82,5 @@ networks:
 
 volumes:
   chroma_data:
+  chat_history:
   tei_cache:
