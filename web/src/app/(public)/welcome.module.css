@@ -9,6 +9,7 @@
   margin: 0;
 }
 .heading {
+  color: #ccc;
   max-width: 17ch;
   font-size: clamp(2rem, 1.3rem + 3vw, 3.1rem);
   line-height: 1.06;
