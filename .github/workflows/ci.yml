@@ -20,14 +20,14 @@ jobs:
       - name: Sync dependencies
         run: uv sync --frozen --group eval
 
-      - name: Create throwaway database passwords
+      - name: Create throwaway passwords
         run: |
-          for name in POSTGRES_PASSWORD APP_DB_PASSWORD KEYCLOAK_DB_PASSWORD; do
+          for name in POSTGRES_PASSWORD APP_DB_PASSWORD KEYCLOAK_DB_PASSWORD KEYCLOAK_ADMIN_PASSWORD KEYCLOAK_CLIENT_SECRET; do
             echo "$name=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
           done
 
-      - name: Start PostgreSQL
-        run: docker compose up -d --wait postgres
+      - name: Start PostgreSQL and Keycloak
+        run: docker compose up -d --wait keycloak
 
       - name: Run pytest
         run: uv run pytest tests/ -v
@@ -60,4 +60,4 @@ jobs:
 
       - name: Show container logs
         if: failure()
-        run: docker compose logs postgres api-migrate api
+        run: docker compose logs postgres api-migrate api keycloak

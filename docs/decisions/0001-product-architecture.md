@@ -60,7 +60,7 @@ flowchart LR
 
 - **Sessions and tokens:** Better Auth keeps these in the app database, in their own schema, never in Keycloak's database. Token encryption is on, using [`encryptOAuthTokens`](https://www.better-auth.com/docs/reference/options) (off by default). The browser gets only an HttpOnly, SameSite session cookie. Requests that change data also check their origin.
 - **API checks:** signature (RS256 only), issuer, expiry and audience, using Keycloak's public keys. Keycloak needs an [audience mapper](https://www.keycloak.org/docs/latest/server_admin/#_audience_hardcoded) for this.
-- **Realm:** a JSON file in the repo, with the client secret as an environment placeholder. Keycloak [skips the import if the realm exists](https://www.keycloak.org/server/importExport), so later changes need a documented update step.
+- **Realm:** a JSON file in the repo, with the client secret as an environment placeholder. Keycloak [skips the import if the realm exists](https://www.keycloak.org/server/importExport), so later changes need an update by hand, described in the README. The realm, client and audience names are there too.
 - **Local use:** Keycloak has a fixed public address plus [internal access for containers](https://www.keycloak.org/server/hostname). A mail catcher receives verification emails. The website uses port 3100; Langfuse has 3000.
 
 *Alternative:* Auth.js. It is [now part of Better Auth](https://better-auth.com/blog/authjs-joins-better-auth), and version 5 never left beta.
@@ -103,7 +103,7 @@ The app's main tables:
 
 **IT providers later:** `memberships` already allows one user to have several businesses. For now, one each.
 
-**Deletion:** deleting an account removes all its rows, including sessions and keys, then sends the user to Keycloak's own [delete-account step](https://www.keycloak.org/docs/latest/server_admin/#enabling-the-delete-account-capability), which must be enabled. Langfuse currently records full chats, so tracing must be off, or exclude content, for real users.
+**Deletion:** deleting an account removes all its rows, including sessions and keys, then sends the user to Keycloak's own [delete-account step](https://www.keycloak.org/docs/latest/server_admin/#enabling-the-delete-account-capability), which is enabled. A sign-in request with `kc_action=delete_account` opens it, after asking for the password again. Langfuse currently records full chats, so tracing must be off, or exclude content, for real users.
 
 ### 5. Risk results
 
@@ -150,7 +150,7 @@ AI quality runs stay manual because they cost money. *Alternative:* run only the
 3. **Frequent security updates.** [Next.js](https://nextjs.org/blog) and [Keycloak](https://github.com/keycloak/keycloak/releases) now ship fixes about monthly. Pin versions and automate update PRs.
 4. **Business answers go to an AI vendor.** Tell users which one.
 
-**Not verified:** Keycloak and Better Auth running together; whether streamed events appear in the generated types; how to link straight to Keycloak's delete step.
+**Not verified:** Keycloak and Better Auth running together; whether streamed events appear in the generated types.
 
 ## Step 4 tasks
 

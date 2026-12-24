@@ -135,6 +135,68 @@ services:
       retries: 10
       start_period: 30s
 
+  keycloak:
+    # Keycloak 26.8.4
+    image: quay.io/keycloak/keycloak:26.8.4@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165
+    # Production mode. The import is skipped if the realm already exists.
+    command: start --import-realm
+    ports:
+      - "127.0.0.1:${KEYCLOAK_PORT:-8180}:8080"
+    environment:
+      KC_DB: postgres
+      KC_DB_URL_HOST: ${KEYCLOAK_DB_HOST:-postgres}
+      KC_DB_URL_PORT: ${KEYCLOAK_DB_PORT:-5432}
+      KC_DB_URL_DATABASE: ${KEYCLOAK_DB_NAME:-keycloak}
+      KC_DB_URL_PROPERTIES: "?sslmode=${KEYCLOAK_DB_SSLMODE:-prefer}"
+      KC_DB_USERNAME: ${KEYCLOAK_DB_USER:-keycloak}
+      # KCRAW_ keeps a $ in a password as it is
+      KCRAW_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?Set KEYCLOAK_DB_PASSWORD in .env, see .env.example}
+      # Tokens always name this address as their issuer. Containers may still call
+      # http://keycloak:8080 for keys and tokens.
+      KC_HOSTNAME: http://localhost:${KEYCLOAK_PORT:-8180}
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      # Local use only: there is no certificate for localhost. Anywhere else, use HTTPS.
+      KC_HTTP_ENABLED: "true"
+      # The admin website is off. Use kcadm.sh in this container, see README.md.
+      KC_FEATURES_DISABLED: admin
+      KC_HEALTH_ENABLED: "true"
+      # One server, so no cluster
+      KC_CACHE: local
+      # Used on the first start only
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KCRAW_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Set KEYCLOAK_ADMIN_PASSWORD in .env, see .env.example}
+      # The realm file refers to this one by name
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:?Set KEYCLOAK_CLIENT_SECRET in .env, see .env.example}
+    volumes:
+      - ./keycloak/import:/opt/keycloak/data/import:ro
+      - ./keycloak/password-blacklists:/opt/keycloak/data/password-blacklists:ro
+    # Keycloak sizes its memory use from this limit
+    mem_limit: 1g
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_healthy
+    networks:
+      - cyber-net
+    healthcheck:
+      # The image has no curl. Port 9000 is inside the container only.
+      test: ["CMD", "bash", "-c", "{ printf 'HEAD /health/ready HTTP/1.0\r\n\r\n' >&0; grep -q 'HTTP/1.0 200'; } 0<>/dev/tcp/localhost/9000"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 180s
+
+  # Catches every email Keycloak sends. Nothing leaves this machine.
+  mailpit:
+    image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
+    ports:
+      - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
+    environment:
+      MP_DISABLE_VERSION_CHECK: "true"
+    networks:
+      - cyber-net
+
 networks:
   cyber-net:
     driver: bridge
