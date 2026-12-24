@@ -1,0 +1,25 @@
+.skip {
+  position: absolute;
+  top: -5rem;
+  left: var(--s4);
+  z-index: 9;
+  padding: var(--s3) var(--s4);
+  background: var(--paper);
+}
+.skip:focus {
+  top: var(--s2);
+}
+.footer {
+  padding-block: var(--s5);
+  border-top: 1px solid var(--rule);
+  color: var(--ink-2);
+  font-size: var(--text-small);
+}
+.aboveTabs {
+  padding-bottom: 6rem;
+}
+@media (min-width: 60rem) {
+  .aboveTabs {
+    padding-bottom: var(--s5);
+  }
+}

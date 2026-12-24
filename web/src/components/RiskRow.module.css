@@ -1,0 +1,57 @@
+.list {
+  padding: 0;
+  list-style: none;
+}
+.risk {
+  display: grid;
+  grid-template-columns: 1.75rem 1fr;
+  gap: var(--s2) var(--s3);
+  padding: var(--s5);
+  border-top: 1px solid var(--rule);
+}
+.risk:first-child {
+  border-top: 0;
+}
+.risk > * {
+  grid-column: 2;
+  min-width: 0;
+}
+.risk > .rank {
+  grid-column: 1;
+  grid-row: 1;
+  font-size: var(--text-h2);
+  line-height: 1.3;
+  font-weight: 750;
+}
+/* On a phone the level sits above the name. */
+.risk > .level {
+  grid-row: 1;
+}
+.answers {
+  padding-left: 1.2rem;
+}
+.answers li + li {
+  margin-top: var(--s2);
+}
+.facts {
+  max-width: 30rem;
+}
+.word {
+  text-transform: capitalize;
+}
+@media (min-width: 48rem) {
+  .risk {
+    grid-template-columns: 1.75rem 1fr auto;
+    column-gap: var(--s4);
+  }
+  .risk > .what {
+    grid-row: 1;
+  }
+  .risk > .level {
+    grid-column: 3;
+    min-width: 7.5rem;
+  }
+  .risk > .more {
+    grid-column: 2 / -1;
+  }
+}

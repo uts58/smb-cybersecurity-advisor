@@ -1,0 +1,41 @@
+/* Design tokens from docs/design/spec.md. Change them there first. */
+:root {
+  color-scheme: light;
+
+  --desk: #edf1ed; /* page */
+  --paper: #ffffff; /* sheets and fields */
+  --ink: #17211c; /* text */
+  --ink-2: #4a5850; /* secondary text */
+  --rule: #cbd5ce; /* dividers */
+  --rule-strong: #75837a; /* control borders */
+  --green: #17593f; /* actions */
+  --green-dark: #0f4430; /* hover */
+  --green-tint: #e3efe8; /* selected */
+  --canary: #fff1ae; /* "not sure" only */
+  --canary-rule: #8a6a00;
+  --red: #9a2a1c; /* errors only, never risk levels */
+  --red-tint: #fbeae7;
+  --focus: #1a56db;
+
+  /* 4, 8, 12, 16, 24, 32, 48, 72px */
+  --s1: 0.25rem;
+  --s2: 0.5rem;
+  --s3: 0.75rem;
+  --s4: 1rem;
+  --s5: 1.5rem;
+  --s6: 2rem;
+  --s7: 3rem;
+  --s8: 4.5rem;
+
+  --radius: 4px;
+  --width-form: 42rem; /* 672px */
+  --width-page: 64rem; /* 1024px */
+
+  --text-small: 0.9375rem; /* 15px */
+  --text-body: 1.0625rem; /* 17px */
+  --text-lead: 1.1875rem; /* 19px */
+  --text-h2: 1.25rem; /* 20px */
+  --text-h1: clamp(1.625rem, 1.2rem + 1.8vw, 2.25rem); /* 26 to 36px */
+}
+
+/* Layout changes at 48rem (768px) and 60rem (960px). Media queries can't read variables. */

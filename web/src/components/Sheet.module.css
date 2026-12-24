@@ -1,0 +1,14 @@
+.sheet {
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+.padded {
+  padding: var(--s5);
+}
+:where(.padded > * + *) {
+  margin-top: var(--s4);
+}
+.accent {
+  border-top: 6px solid var(--green);
+}

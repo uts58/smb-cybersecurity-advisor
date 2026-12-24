@@ -1,0 +1,77 @@
+.group {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+.legend {
+  margin-bottom: var(--s4);
+  padding: 0;
+  font-weight: 700;
+}
+.heading {
+  max-width: 28ch;
+  font-size: clamp(1.45rem, 1.2rem + 1.2vw, 1.9rem);
+}
+.hint {
+  margin-bottom: var(--s4);
+}
+.error {
+  color: var(--red);
+  font-weight: 600;
+}
+.error:not(:empty) {
+  margin-bottom: var(--s4);
+}
+
+.option {
+  display: flex;
+  gap: var(--s3);
+  align-items: flex-start;
+  padding: 0.85rem var(--s4);
+  border: 1px solid var(--rule-strong);
+  background: var(--paper);
+  cursor: pointer;
+}
+.option + .option {
+  border-top: 0;
+}
+.option:hover {
+  background: var(--green-tint);
+}
+.option:has(:checked) {
+  background: var(--green-tint);
+  box-shadow: inset 5px 0 0 var(--green);
+}
+/* Lifts the focus ring above the next row. */
+.option:has(:focus-visible) {
+  position: relative;
+  z-index: 1;
+}
+.input {
+  flex: none;
+  width: 1.375rem;
+  height: 1.375rem;
+  margin: 0.12rem 0 0;
+  accent-color: var(--green);
+}
+.description {
+  display: block;
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.option.notSure {
+  margin-top: var(--s3);
+  border: 1px dashed var(--canary-rule);
+}
+.option.notSure:hover,
+.option.notSure:has(:checked) {
+  background: var(--canary);
+  box-shadow: none;
+}
+.option.notSure:has(:checked) {
+  border-style: solid;
+}
+.notSure .description {
+  color: var(--ink);
+}

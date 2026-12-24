@@ -1,0 +1,17 @@
+.box {
+  padding: var(--s3) var(--s4);
+  border-left: 4px solid;
+}
+.info {
+  border-color: var(--ink-2);
+  background: var(--desk);
+}
+.ok {
+  border-color: var(--green);
+  background: var(--green-tint);
+}
+.error {
+  border-color: var(--red);
+  background: var(--red-tint);
+  color: var(--red);
+}
