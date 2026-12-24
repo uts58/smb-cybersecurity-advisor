@@ -4,7 +4,7 @@ The Next.js website for the security check-up. It has the approved design's comp
 
 ## Run it
 
-You need Node.js 22.12 or newer, on an even-numbered release.
+You need Node.js 22 (22.22.2 or newer) or Node.js 24 (24.15 or newer).
 
 ```sh
 cd web
