@@ -18,7 +18,7 @@ An open-source AI cybersecurity advisor for small businesses. Ask a security que
 
 ### What works today
 
-- **Security questions:** the advisor searches NIST SP 800-53 and the NIST CSF 2.0 overview guide, then answers from what it finds.
+- **Security questions:** the advisor searches NIST SP 800-53 and the NIST Cybersecurity Framework (CSF) 2.0, then answers from what it finds.
 - **Risk calculations:** expected yearly loss (ALE), return on security spending (ROSI), payback period and other common risk formulas.
 - **Budget estimates:** a rough IT budget based on your revenue, and how much a safeguard cuts your expected yearly loss.
 
