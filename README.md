@@ -20,7 +20,7 @@ An open-source AI cybersecurity advisor for small businesses. Ask a security que
 
 - **Security questions:** the advisor searches NIST SP 800-53 and the NIST CSF 2.0 overview guide, then answers from what it finds.
 - **Risk calculations:** expected yearly loss (ALE), return on security spending (ROSI), payback period and other common risk formulas.
-- **Budget estimates:** a rough IT budget based on your revenue, and what a safeguard is worth compared with its cost.
+- **Budget estimates:** a rough IT budget based on your revenue, and how much a safeguard cuts your expected yearly loss.
 
 You can use it in a web chat or on the command line. The same tools run as an MCP server, so other MCP clients can use them too. To try it, go to [Setup](#setup).
 
