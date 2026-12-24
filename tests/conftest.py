@@ -18,7 +18,8 @@ def no_real_settings(monkeypatch):
         monkeypatch.setitem(cls.model_config, "env_file", None)
         for name in cls.model_fields:
             monkeypatch.delenv(name.upper(), raising=False)
-    monkeypatch.delenv("JUDGE_API_KEY", raising=False)
+    for name in ("BASE_URL", "API_KEY", "MODEL"):
+        monkeypatch.delenv(f"JUDGE_LLM_{name}", raising=False)
     monkeypatch.setenv("NO_PROXY", "127.0.0.1")
 
 

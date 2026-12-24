@@ -6,7 +6,7 @@ Writes per-row results incrementally so a rate-limit interruption is
 resumable: rows whose ``id`` is already in the results file are skipped.
 
 Requires: ChromaDB, the same ``LLM_*`` and ``EMBEDDING_*`` settings as the app,
-and a key for the judge's vendor (``JUDGE_API_KEY``, see ``judge_endpoint``).
+and ``JUDGE_LLM_*`` settings for the judge.
 """
 
 import argparse
@@ -15,7 +15,7 @@ import json
 import sys
 from pathlib import Path
 
-# Reasoning-model judges (gpt-oss-*) emit JSON containing tabular glyphs like
+# Some reasoning-model judges emit JSON containing tabular glyphs like
 # the radical sign that crash Windows' default cp1252 stdout. Force UTF-8.
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -34,7 +34,7 @@ sys.path.insert(0, str(ROOT))
 
 import prompts  # noqa: E402
 from agent.agent import build_chat_model  # noqa: E402
-from agent.config import Settings as AgentSettings, is_groq  # noqa: E402
+from agent.config import Settings as AgentSettings  # noqa: E402
 from mcp_server.config import Settings as KBSettings  # noqa: E402
 from mcp_server.embedding import EmbeddingClient  # noqa: E402
 from mcp_server.knowledge_base import KnowledgeBaseError, init_knowledge_base  # noqa: E402
@@ -42,9 +42,20 @@ from vendor import ConfigError, Endpoint, make_endpoint  # noqa: E402
 
 
 class EvalSettings(AgentSettings):
-    """The app's chat settings, plus the key for the judge's vendor."""
+    """The app's chat settings, plus the judge's."""
 
-    judge_api_key: SecretStr = SecretStr("")
+    judge_llm_base_url: str = ""
+    judge_llm_api_key: SecretStr = SecretStr("")
+    judge_llm_model: str = ""
+
+    def judge_endpoint(self) -> Endpoint:
+        """The judge's vendor, from the ``JUDGE_LLM_*`` settings."""
+        return make_endpoint(
+            "JUDGE_LLM",
+            self.judge_llm_base_url,
+            self.judge_llm_api_key.get_secret_value(),
+            self.judge_llm_model,
+        )
 
 
 class RelevancyEmbeddings(BaseRagasEmbedding):
@@ -124,24 +135,8 @@ def answer_endpoint(cfg: dict, s: EvalSettings) -> Endpoint:
     return (s.model_copy(update={"llm_model": model}) if model else s).chat_endpoint()
 
 
-def judge_endpoint(cfg: dict, s: EvalSettings) -> Endpoint:
-    """The judge named in the config.
-
-    Without ``JUDGE_API_KEY``, uses the chat key if the judge is at the same
-    vendor, or ``GROQ_API_KEY`` if the judge is at Groq.
-    """
-    j = cfg["judge"]
-    base_url = j["base_url"].rstrip("/")
-    key = s.judge_api_key.get_secret_value()
-    if not key and base_url == s.llm_base_url.strip().rstrip("/"):
-        key = s.llm_api_key.get_secret_value()
-    if not key and is_groq(base_url):
-        key = s.groq_api_key.get_secret_value()
-    return make_endpoint("JUDGE", base_url, key, j["model"])
-
-
 def build_judge_llm(cfg: dict, judge: Endpoint):
-    j = cfg["judge"]
+    j = cfg.get("judge") or {}
     client = AsyncOpenAI(api_key=judge.api_key.get_secret_value(), base_url=judge.base_url)
     # max_tokens default in ragas is 1024 — too small for reasoning judges, which
     # can spend 1000-2000 tokens on reasoning before the structured output.
@@ -159,7 +154,7 @@ async def score_one(row, kb, gen_llm, rag_prompt, faith, recall, relevancy, top_
     )
     answer = (await gen_llm.ainvoke(prompt)).content
 
-    # strictness=1 — Groq's chat API only supports n=1, so answer_relevancy
+    # strictness=1 — not every vendor supports n>1, so answer_relevancy
     # is scored with a single reverse-engineered question per response rather
     # than the default 3-sample variance estimate.
     f = await faith.ascore(
@@ -194,7 +189,7 @@ async def run_eval(cfg_path: Path, *, dry_run: bool = False) -> None:
     kb_s = kb_settings(cfg)
     try:
         answerer = answer_endpoint(cfg, settings)
-        judge = judge_endpoint(cfg, settings)
+        judge = settings.judge_endpoint()
         embedder = kb_s.embedding_endpoint()
     except ConfigError as e:
         sys.exit(str(e))

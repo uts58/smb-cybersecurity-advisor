@@ -1,5 +1,6 @@
 # Default eval config: the same models the app is set up with. The answer model
-# comes from the LLM_* settings and the embedding model from EMBEDDING_*.
+# comes from the LLM_* settings, the embedding model from EMBEDDING_* and the
+# judge from JUDGE_LLM_*.
 # Copy this file to evaluate a different model. Rows already present in
 # results_path are skipped, so use a new path (or delete the file) to re-run.
 run_name: default
@@ -7,15 +8,13 @@ run_name: default
 # and/or `chroma_collection`, or add `model` under `llm`.
 llm:
   temperature: 0.1
-# The judge must differ from the answer model, or it would mark its own work.
-# Key: JUDGE_API_KEY, or the chat key when both use the same vendor.
-judge:
-  base_url: https://api.groq.com/openai/v1
-  model: qwen/qwen3.8-27b  # a Groq preview model: may be withdrawn at short notice
-  # Groq only: keep the model's reasoning out of the JSON that RAGAS parses.
-  # Remove this for other vendors.
-  extra_body:
-    reasoning_format: hidden
+# Optional. Some reasoning models need vendor-specific request options to return
+# clean JSON, or more room to reason. Everything in extra_body is added to each
+# judge request as is; see your vendor's documentation for the names.
+# judge:
+#   max_tokens: 8192
+#   extra_body:
+#     option_name: value
 dataset: data/eval_dataset_v2.jsonl
 top_k: 5
 results_path: data/eval_runs/default.json

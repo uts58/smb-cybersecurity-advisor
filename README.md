@@ -27,7 +27,7 @@ It exposes all tools as a **standalone MCP HTTP server**, making them available 
 | **Language** | Python 3.11+ |
 | **UI** | Streamlit |
 | **LLM Orchestration** | LangChain + LangGraph (`create_react_agent`) |
-| **Chat model** | Any OpenAI-compatible vendor with tool calling (default: Groq, `openai/gpt-oss-120b`) |
+| **Chat model** | Any OpenAI-compatible vendor with tool calling |
 | **Tool Protocol** | MCP (streamable-HTTP server, port 8001) |
 | **Embeddings** | Any OpenAI-compatible vendor (default model: Qwen3 Embedding 8B) |
 | **Vector Store** | ChromaDB |
@@ -76,7 +76,7 @@ smb-cybersecurity-advisor/
 - **Python** 3.11+
 - **uv** — [install](https://docs.astral.sh/uv/getting-started/installation/)
 - **Docker** — for running the full stack
-- **A chat vendor** with an OpenAI-compatible API and a model that supports tool calling. The defaults are for [Groq](https://console.groq.com/).
+- **A chat vendor** with an OpenAI-compatible API and a model that supports tool calling.
 - **An embedding vendor** with an OpenAI-compatible API that serves Qwen3 Embedding 8B
 
 ### Environment Variables
@@ -88,15 +88,20 @@ cp .env.example .env
 ```
 
 ```env
-# Chat model — the key is required
-LLM_BASE_URL=https://api.groq.com/openai/v1
+# Chat model — all three are required
+LLM_BASE_URL=
 LLM_API_KEY=
-LLM_MODEL=openai/gpt-oss-120b
+LLM_MODEL=
 
 # Embedding model — the URL and key are required
 EMBEDDING_BASE_URL=
 EMBEDDING_API_KEY=
 EMBEDDING_MODEL=Qwen/Qwen3-Embedding-8B
+
+# Judge model — only needed to run the evals
+JUDGE_LLM_BASE_URL=
+JUDGE_LLM_API_KEY=
+JUDGE_LLM_MODEL=
 
 # Optional — defaults work for Docker Compose and local dev
 CHROMA_HOST=localhost
@@ -120,7 +125,7 @@ LANGFUSE_S3_SECRET_KEY=miniosecret
 
 ### Choosing vendors
 
-Chat and embeddings are set separately, so they can come from different vendors. Each base URL is the part before `/chat/completions` or `/embeddings`. `EMBEDDING_MODEL` must match your vendor's own name for the model, because vendors name Qwen3 Embedding 8B differently.
+Chat, embeddings and the eval judge are set separately, so they can come from different vendors. No vendor is built in. Each base URL is the part before `/chat/completions` or `/embeddings`. `EMBEDDING_MODEL` must match your vendor's own name for the model, because vendors name Qwen3 Embedding 8B differently.
 
 The knowledge base is loaded once for each embedding model, into a ChromaDB collection named after that model. Changing `EMBEDDING_MODEL` loads it again into a new collection and leaves the old one in place. If you set `CHROMA_COLLECTION` yourself, the MCP server refuses to start on a collection made with a different model.
 
@@ -128,8 +133,8 @@ If your vendor rejects large requests, lower `EMBEDDING_BATCH_SIZE` (default 32 
 
 ### Upgrading from an older version
 
+- Set `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL` for your chat vendor. `GROQ_API_KEY` is no longer read, so remove it.
 - Add `EMBEDDING_BASE_URL` and `EMBEDDING_API_KEY` to `.env`, plus `EMBEDDING_MODEL` if your vendor uses another name. `TEI_URL` and `TEI_MODEL` are no longer read.
-- An existing `GROQ_API_KEY` still works for chat. It is used only when `LLM_API_KEY` is empty and `LLM_BASE_URL` points at Groq, so it is never sent to another vendor.
 - If you set `CHROMA_COLLECTION`, remove it or give it a new name.
 - Start with `docker compose up -d --build --remove-orphans`, which also removes the old embedding container. Its `tei_cache` volume is no longer used. If you run Langfuse, pass both files, or this command removes its containers too: `docker compose -f docker-compose.yml -f docker-compose.langfuse.yml up -d --build --remove-orphans`.
 
@@ -275,7 +280,7 @@ uv run python eval/summarize.py                  # summary table for every saved
 
 Per-question scores print to stdout and persist to the config's `results_path`. Questions already in that file are skipped, so an interrupted run can be resumed; use a new path to start over.
 
-The eval uses the app's own `LLM_*` and `EMBEDDING_*` settings. The judge is set in the config: Groq's `qwen/qwen3.8-27b`, chosen because it is a different model from the answerer, which would otherwise mark its own work. It is a Groq preview model and may be withdrawn at short notice. Set `JUDGE_API_KEY` if your chat model is not on Groq; otherwise the chat key is used.
+The eval uses the app's own `LLM_*` and `EMBEDDING_*` settings, plus `JUDGE_LLM_BASE_URL`, `JUDGE_LLM_API_KEY` and `JUDGE_LLM_MODEL` for the judge. The run stops if the judge and the answer model are the same, because the model would be marking its own work. If your judge needs vendor-specific request options, add them under `judge` in the config; `eval/configs/default.yaml` shows how.
 
 Each saved row records the models used, and a run refuses to continue a file made with other models.
 
