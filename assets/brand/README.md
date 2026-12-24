@@ -2,7 +2,8 @@
 
 | File | Use |
 |---|---|
-| `banner-light.png`, `banner-dark.png` | README banner for GitHub's light and dark themes, 2560 x 1000 |
+| `banner-light.png` | README banner, shown on both of GitHub's themes, 2560 x 1000 |
+| `banner-dark.png` | Spare dark version, not used in the README, 2560 x 1000 |
 | `social-preview.png` | Link preview, 1280 x 640. Upload it on GitHub under Settings > General > Social preview |
 | `source/brand.html` | Editable source for all three |
 
