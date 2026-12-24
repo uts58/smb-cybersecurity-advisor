@@ -153,7 +153,7 @@ services:
       KCRAW_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?Set KEYCLOAK_DB_PASSWORD in .env, see .env.example}
       # Tokens always name this address as their issuer. Containers may still call
       # http://keycloak:8080 for keys and tokens.
-      KC_HOSTNAME: http://localhost:${KEYCLOAK_PORT:-8180}
+      KC_HOSTNAME: ${KEYCLOAK_URL:-http://localhost:${KEYCLOAK_PORT:-8180}}
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       # Local use only: there is no certificate for localhost. Anywhere else, use HTTPS.
       KC_HTTP_ENABLED: "true"
@@ -165,8 +165,18 @@ services:
       # Used on the first start only
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KCRAW_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Set KEYCLOAK_ADMIN_PASSWORD in .env, see .env.example}
-      # The realm file refers to this one by name
+      # The realm file refers to the rest by name, so they too count on the first start only
       KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:?Set KEYCLOAK_CLIENT_SECRET in .env, see .env.example}
+      WEBSITE_URL: ${WEBSITE_URL:-http://localhost:3100}
+      KEYCLOAK_SMTP_HOST: ${KEYCLOAK_SMTP_HOST:-mailpit}
+      KEYCLOAK_SMTP_PORT: ${KEYCLOAK_SMTP_PORT:-1025}
+      KEYCLOAK_SMTP_FROM: ${KEYCLOAK_SMTP_FROM:-no-reply@cybersecurity-advisor.example}
+      KEYCLOAK_SMTP_USER: ${KEYCLOAK_SMTP_USER:-}
+      KEYCLOAK_SMTP_PASSWORD: ${KEYCLOAK_SMTP_PASSWORD:-}
+      # Sign in to the mail server only if a user is set
+      KEYCLOAK_SMTP_AUTH: ${KEYCLOAK_SMTP_USER:+true}
+      KEYCLOAK_SMTP_STARTTLS: ${KEYCLOAK_SMTP_STARTTLS:-false}
+      KEYCLOAK_SMTP_SSL: ${KEYCLOAK_SMTP_SSL:-false}
     volumes:
       - ./keycloak/import:/opt/keycloak/data/import:ro
       - ./keycloak/password-blacklists:/opt/keycloak/data/password-blacklists:ro
@@ -187,7 +197,7 @@ services:
       retries: 10
       start_period: 180s
 
-  # Catches every email Keycloak sends. Nothing leaves this machine.
+  # Catches every email Keycloak sends, unless KEYCLOAK_SMTP_* names another server.
   mailpit:
     image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
     ports:

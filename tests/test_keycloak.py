@@ -20,7 +20,9 @@ import httpx2 as httpx
 import jwt
 import pytest
 
-KEYCLOAK = f"http://localhost:{os.environ.get('KEYCLOAK_PORT') or 8180}"
+KEYCLOAK = os.environ.get("KEYCLOAK_URL") or (
+    f"http://localhost:{os.environ.get('KEYCLOAK_PORT') or 8180}"
+)
 MAILPIT = f"http://localhost:{os.environ.get('MAILPIT_PORT') or 8025}"
 CLIENT_SECRET = os.environ.get("KEYCLOAK_CLIENT_SECRET")
 
@@ -28,7 +30,8 @@ ISSUER = f"{KEYCLOAK}/realms/cybersecurity-advisor"
 OIDC = f"{ISSUER}/protocol/openid-connect"
 CLIENT = "cybersecurity-advisor-web"
 AUDIENCE = "cybersecurity-advisor-api"
-WEBSITE = "http://localhost:3100/"
+WEBSITE = (os.environ.get("WEBSITE_URL") or "http://localhost:3100") + "/"
+MAIL_FROM = os.environ.get("KEYCLOAK_SMTP_FROM") or "no-reply@cybersecurity-advisor.example"
 CALLBACK = f"{WEBSITE}api/auth/callback/keycloak"
 
 
@@ -123,6 +126,7 @@ def emailed_link(address: str, subject: str) -> str:
         found = httpx.get(f"{MAILPIT}/api/v1/search", params={"query": f'to:"{address}"'}).json()
         for message in found["messages"]:
             if subject in message["Subject"]:
+                assert message["From"]["Address"] == MAIL_FROM
                 text = httpx.get(f"{MAILPIT}/api/v1/message/{message['ID']}").json()["Text"]
                 return re.search(re.escape(ISSUER) + r"\S+", text)[0]
         time.sleep(0.25)
@@ -235,8 +239,14 @@ def test_unsafe_sign_in_requests_are_refused(changes):
 
 @pytest.mark.parametrize(
     "address",
-    [f"{CALLBACK}/more", f"{CALLBACK}?next=/", WEBSITE, CALLBACK.replace("3100", "3101"),
-     CALLBACK.replace("localhost", "127.0.0.1"), "https://attacker.example/"],
+    [
+        f"{CALLBACK}/more",
+        f"{CALLBACK}?next=/",
+        WEBSITE,
+        "http://localhost:3101/api/auth/callback/keycloak",
+        "http://127.0.0.1:3100/api/auth/callback/keycloak",
+        "https://attacker.example/",
+    ],
 )
 def test_other_redirect_addresses_are_refused(address):
     browser = Browser().start(redirect_uri=address)

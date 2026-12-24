@@ -275,9 +275,11 @@ The tests in `tests/test_api.py` need PostgreSQL running, with `APP_DB_PASSWORD`
 | Keycloak | http://localhost:8180 | `KEYCLOAK_PORT` |
 | Emails Keycloak sends ([Mailpit](https://mailpit.axllent.org/)) | http://localhost:8025 | `MAILPIT_PORT` |
 
-Verification and reset emails go to Mailpit only. None leave your machine.
+By default, verification and reset emails go to Mailpit only, and none leave your machine.
 
-**For the website and the API:**
+**Running the app at a real address, or sending real emails.** Keycloak is part of the app, so it needs to know both. Set its public address (`KEYCLOAK_URL`), the website's address (`WEBSITE_URL`) and your mail server (`KEYCLOAK_SMTP_*`) in `.env` before the first start. After that, only `KEYCLOAK_URL` is read again; change the others in the realm, as described below. Going online also needs HTTPS and proxy settings, which this setup doesn't cover yet.
+
+**For the website and the API,** with the default addresses:
 
 | Setting | Value |
 |---------|-------|

@@ -30,9 +30,14 @@
     "actionTokenGeneratedByUserLifespan.verify-email": "86400"
   },
   "smtpServer": {
-    "host": "mailpit",
-    "port": "1025",
-    "from": "no-reply@cybersecurity-advisor.example",
+    "host": "${KEYCLOAK_SMTP_HOST}",
+    "port": "${KEYCLOAK_SMTP_PORT}",
+    "from": "${KEYCLOAK_SMTP_FROM}",
+    "auth": "${KEYCLOAK_SMTP_AUTH}",
+    "user": "${KEYCLOAK_SMTP_USER}",
+    "password": "${KEYCLOAK_SMTP_PASSWORD}",
+    "starttls": "${KEYCLOAK_SMTP_STARTTLS}",
+    "ssl": "${KEYCLOAK_SMTP_SSL}",
     "fromDisplayName": "Cybersecurity Advisor"
   },
   "clients": [
@@ -57,14 +62,14 @@
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false,
       "fullScopeAllowed": false,
-      "baseUrl": "http://localhost:3100/",
+      "baseUrl": "${WEBSITE_URL}/",
       "redirectUris": [
-        "http://localhost:3100/api/auth/callback/keycloak"
+        "${WEBSITE_URL}/api/auth/callback/keycloak"
       ],
       "webOrigins": [],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "http://localhost:3100/"
+        "post.logout.redirect.uris": "${WEBSITE_URL}/"
       },
       "defaultClientScopes": [
         "basic",
