@@ -88,14 +88,14 @@ cp .env.example .env
 ```
 
 ```env
-# Chat model
+# Chat model — the key is required
 LLM_BASE_URL=https://api.groq.com/openai/v1
-LLM_API_KEY=                 # required
+LLM_API_KEY=
 LLM_MODEL=openai/gpt-oss-120b
 
-# Embedding model
-EMBEDDING_BASE_URL=          # required
-EMBEDDING_API_KEY=           # required
+# Embedding model — the URL and key are required
+EMBEDDING_BASE_URL=
+EMBEDDING_API_KEY=
 EMBEDDING_MODEL=Qwen/Qwen3-Embedding-8B
 
 # Optional — defaults work for Docker Compose and local dev
