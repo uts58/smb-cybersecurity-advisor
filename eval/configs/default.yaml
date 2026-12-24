@@ -1,0 +1,20 @@
+# Default eval config: the same embedding model and LLM the app ships with.
+# Copy this file to evaluate a different model. Rows already present in
+# results_path are skipped, so use a new path (or delete the file) to re-run.
+run_name: default
+embedding:
+  name: e5-small-v2
+  tei_base_url: http://localhost:8002
+  tei_model: intfloat/e5-small-v2
+  chroma_collection: cyber_knowledge_e5_small
+llm:
+  provider: groq
+  model: llama-3.3-70b-versatile
+  temperature: 0.1
+judge:
+  provider: groq
+  model: openai/gpt-oss-120b
+dataset: data/eval_dataset_v2.jsonl
+top_k: 5
+results_path: data/eval_runs/default.json
+prompt_version: v1

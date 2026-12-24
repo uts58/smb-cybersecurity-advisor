@@ -29,7 +29,7 @@ It exposes all tools as a **standalone MCP HTTP server**, making them available 
 | **LLM Orchestration** | LangChain + LangGraph (`create_react_agent`) |
 | **LLM Provider** | Groq (`llama-3.3-70b-versatile`) |
 | **Tool Protocol** | MCP (streamable-HTTP server, port 8001) |
-| **Embeddings** | HuggingFace TEI (`all-MiniLM-L6-v2`, OpenAI-compatible API, port 8002) |
+| **Embeddings** | HuggingFace TEI (`e5-small-v2`, OpenAI-compatible API, port 8002) |
 | **Vector Store** | ChromaDB |
 | **Observability** | Langfuse (self-hosted) — traces, spans, token counts |
 | **Trace Storage** | ClickHouse (columnar) + PostgreSQL (metadata) + Redis (queue) |
@@ -50,9 +50,13 @@ resilio/
 │   └── helper.py             # Output rendering and text sanitization
 ├── data/
 │   ├── knowledge_base.jsonl  # Security knowledge base (JSONL format)
-│   └── eval_dataset.jsonl    # 25 Q&A pairs with ground truth for eval
+│   ├── eval_dataset.jsonl    # Original 25 Q&A pairs, including calculator questions
+│   ├── eval_dataset_v2.jsonl # 75 RAG Q&A pairs, used by the default eval
+│   └── eval_runs/            # Per-question eval results
 ├── eval/
-│   └── run_ragas.py          # RAGAS scoring harness (faithfulness, recall, relevancy)
+│   ├── configs/              # Eval configs (models, dataset, prompt version)
+│   ├── run_ragas.py          # RAGAS scoring harness (faithfulness, recall, relevancy)
+│   └── summarize.py          # Summary tables across eval runs
 ├── main.py                   # Streamlit application entrypoint
 ├── cli.py                    # CLI entrypoint
 ├── mcp.json                  # MCP client config (Claude Desktop, etc.)
@@ -87,7 +91,7 @@ CHROMA_HOST=localhost
 CHROMA_PORT=8000
 MCP_SERVER_URL=http://localhost:8001/mcp
 TEI_URL=http://localhost:8002
-TEI_MODEL=sentence-transformers/all-MiniLM-L6-v2
+TEI_MODEL=intfloat/e5-small-v2
 
 # Langfuse — pre-seeded on first startup, UI at http://localhost:3000
 # LANGFUSE_HOST is read by the Python SDK; Docker Compose injects
@@ -146,7 +150,7 @@ Langfuse tracing is optional when running locally — the agent skips it if `LAN
 ```bash
 docker run -p 8000:8000 chromadb/chroma:1.4.4
 docker run -p 8002:80 ghcr.io/huggingface/text-embeddings-inference:cpu-1.9.3 \
-  --model-id sentence-transformers/all-MiniLM-L6-v2 --port 80
+  --model-id intfloat/e5-small-v2 --port 80
 ```
 
 **2. Install dependencies:**
@@ -225,7 +229,7 @@ Tracing is gated on `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` being set in
 
 ## Evaluation
 
-A 25-question Q&A set lives at `data/eval_dataset.jsonl` — 15 knowledge, 3 application, and 7 calculator questions across NIST CSF 2.0, NIST SP 800-53, and CIS Controls v8.
+The default eval uses 75 knowledge and application questions in `data/eval_dataset_v2.jsonl`, covering NIST CSF 2.0, NIST SP 800-53, and CIS Controls v8. The original 25-question set, which also has 7 calculator questions, is in `data/eval_dataset.jsonl`.
 
 The RAGAS harness at `eval/run_ragas.py` scores the knowledge/application questions on three metrics:
 
@@ -242,43 +246,40 @@ Calculator questions are skipped — they're tool-use, not RAG.
 # ChromaDB + TEI must be running (core docker compose is enough)
 docker compose up -d
 uv sync --group eval
-uv run python -m eval.run_ragas                  # uses Settings.prompt_version
-uv run python -m eval.run_ragas --prompt-version v1
+uv run python -m eval.run_ragas --config eval/configs/default.yaml
+uv run python eval/summarize.py                  # compare against the saved baseline
 ```
 
-Per-question scores print to stdout and persist to `data/eval_results_<version>.json`.
+Per-question scores print to stdout and persist to the config's `results_path`. Questions already in that file are skipped, so an interrupted run can be resumed; use a new path to start over.
 
-> Uses Groq `llama-3.3-70b-versatile` as both answerer and LLM judge, and the project's TEI server for embeddings. `GROQ_API_KEY` must be set.
+> The default config uses Groq `llama-3.3-70b-versatile` as the answerer and `openai/gpt-oss-120b` as the judge, and the project's TEI server for embeddings. `GROQ_API_KEY` must be set.
 
 ### Latest results
 
-18 RAG questions, `llama-3.3-70b-versatile`, top-k = 5.
+75 RAG questions, `e5-small-v2` embeddings, `llama-3.3-70b-versatile` as answerer, `openai/gpt-oss-120b` as judge, top-k = 5, RAGAS `ragas.metrics.collections` API with `strictness=1`.
 
 | Metric | Score |
 |--------|------:|
-| `faithfulness` | **0.974** |
-| `context_recall` | **0.778** |
-| `answer_relevancy` | 0.569 \* |
+| `faithfulness` | **0.848** |
+| `context_recall` | **0.817** |
+| `answer_relevancy` | **0.858** |
 
-\* `answer_relevancy` is undercounted: RAGAS requests `n=3` LLM samples per question to score variance, but Groq's chat API only supports `n=1`. ~5 of 18 rows came back as `NaN` and were dropped from the mean. Real number is likely meaningfully higher — a future change should either swap the judge to an `n>1`-capable model or move to the newer `ragas.metrics.collections` API.
+Per-question results are in `data/eval_runs/baseline.json`.
 
 **Known weak spots**
 
-- CIS Control 1, 2, and 3 lookups (`cis_001`–`cis_003`) returned `context_recall = 0` — the canonical "Control N: <name>" strings live inside table-of-contents chunks of the source PDF and aren't surfacing as the top hit. Knowledge-base quality issue, not a metric artifact.
+- `cis_001` — "How many top-level Controls are defined in CIS Controls v8?" — scores 0 on both `context_recall` and `faithfulness`. The numeric answer "18" isn't surfacing in retrieved chunks because the count appears only inline in the source PDF's preamble. Candidate fix: per-Control synthetic chunks plus a one-line summary chunk for the overall count.
 
 ### Prompt versioning
 
-Both the agent's system prompt and the eval-time RAG prompt live in `prompts.py` as a versioned registry. The agent picks its active version from `Settings.prompt_version` (env: `PROMPT_VERSION`); the eval harness takes `--prompt-version v1`. Every Langfuse trace is tagged with `prompt_version` as metadata, so you can filter runs by version in the Langfuse UI to compare quality across prompt revisions.
+Both the agent's system prompt and the eval-time RAG prompt live in `prompts.py` as a versioned registry. The agent picks its active version from `Settings.prompt_version` (env: `PROMPT_VERSION`); the eval harness reads `prompt_version` from its config. Every Langfuse trace is tagged with `prompt_version` as metadata, so you can filter runs by version in the Langfuse UI to compare quality across prompt revisions.
 
-To A/B a new prompt: add a `v2` entry to `AGENT_SYSTEM` and/or `EVAL_RAG` in `prompts.py`, then:
+To A/B a new prompt: add a `v2` entry to `AGENT_SYSTEM` and/or `EVAL_RAG` in `prompts.py`, copy `eval/configs/default.yaml` to `eval/configs/prompt_v2.yaml`, set `prompt_version: v2` and a new `results_path` in the copy, then:
 
 ```bash
-uv run python -m eval.run_ragas --prompt-version v1   # baseline
-uv run python -m eval.run_ragas --prompt-version v2   # candidate
-diff data/eval_results_v1.json data/eval_results_v2.json
+uv run python -m eval.run_ragas --config eval/configs/prompt_v2.yaml
+uv run python eval/summarize.py
 ```
-
-Each run writes to `data/eval_results_<version>.json` so you keep both score sets side by side.
 
 ---
 

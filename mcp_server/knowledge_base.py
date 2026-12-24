@@ -54,16 +54,21 @@ def _connect_chroma(settings: Settings) -> chromadb.HttpClient:
     )
 
 
-def init_knowledge_base(settings: Settings) -> KnowledgeBase:
+def init_knowledge_base(
+    settings: Settings, collection_name: str | None = None
+) -> KnowledgeBase:
     emb = TEIEmbeddingFunction(settings)
     client = _connect_chroma(settings)
-    collection = client.get_or_create_collection("cyber_knowledge", embedding_function=emb)
+    name = collection_name or settings.chroma_collection
+    collection = client.get_or_create_collection(name, embedding_function=emb)
     texts, meta = _load_jsonl(settings.kb_path)
-    if collection.count() == 0 and texts:
+    if texts and collection.count() < len(texts):
         collection.add(
             ids=[f"id_{i}" for i in range(len(texts))],
             documents=texts,
             metadatas=meta,
             embeddings=emb(texts),
         )
+    elif texts:
+        print(f"Collection {name!r} already populated ({collection.count()} docs); skipping re-add")
     return KnowledgeBase(collection=collection, emb=emb)

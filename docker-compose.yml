@@ -14,7 +14,7 @@ services:
     image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.9.3
     ports:
       - "8002:80"
-    command: --model-id sentence-transformers/all-MiniLM-L6-v2 --port 80
+    command: --model-id intfloat/e5-small-v2 --port 80
     volumes:
       - tei_cache:/data
     networks:

@@ -5,9 +5,10 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     tei_url: str = "http://localhost:8002"
-    tei_model: str = "sentence-transformers/all-MiniLM-L6-v2"
+    tei_model: str = "intfloat/e5-small-v2"
     chroma_host: str = "localhost"
     chroma_port: int = 8000
+    chroma_collection: str = "cyber_knowledge_e5_small"
     mcp_port: int = 8001
     kb_path: str = "data/knowledge_base.jsonl"
 
