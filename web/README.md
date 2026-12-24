@@ -33,6 +33,8 @@ npm run test:browser
 
 `npm run test:browser` builds the site, then starts it on ports 3181 (production) and 3182 (development). It checks accessibility with axe, keyboard use, page width at 320, 390, 768 and 1280px, and the security headers. Screenshots go to `test-results/`.
 
+GitHub runs all of these on every pull request and every push to `main` (`.github/workflows/web.yml`). If a browser test fails there, the run keeps the screenshots for 5 days as `browser-test-results`.
+
 To run the production build yourself: `npm run build`, then `npm start`.
 
 ## Where things are
