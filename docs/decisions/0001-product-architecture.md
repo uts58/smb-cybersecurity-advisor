@@ -1,18 +1,19 @@
 # 0001: Product architecture
 
-Status: **Accepted** by the founder on 2026-12-24. Written 2026-12-24. Nothing here is built yet.
+Status: **Accepted** by the founder on 2026-12-24. Written 2026-12-24. Build progress is in the [roadmap](../roadmap.md).
 
 **Founder decisions, 2026-12-24:**
 
 - One PostgreSQL server with two databases: one for Keycloak, one for the app.
 - No dollar figures in the check-up, results, action plan or report.
+- pgvector replaces ChromaDB. The NIST search will live in the app database.
 
 ## Summary
 
 A business owner signs in, answers plain questions, and sees their top risks. An action plan, report and chat follow. The proposal:
 
 - Add two programs to this repo: a Next.js website and a Python API. The existing agent, calculators and NIST search run inside the API.
-- Keycloak handles passwords and sign-in. One PostgreSQL server holds two databases, for Keycloak and the app. Everything runs locally with Docker Compose.
+- Keycloak handles passwords and sign-in. One PostgreSQL server holds two databases, for Keycloak and the app. The app database also holds the NIST search, using pgvector. Everything runs locally with Docker Compose.
 - **Risks are ranked high, medium or low by fixed, tested rules, with the reason shown. Code and reviewed data decide rankings and control IDs. The AI only explains them.**
 - Users can bring their own AI vendor. Their keys are encrypted, and we never show them again.
 
@@ -25,14 +26,13 @@ flowchart LR
   W --> A[Python API: check-ups, risk ranking, agent]
   subgraph P[One PostgreSQL server]
     KD[(Keycloak database)]
-    AD[(App database)]
+    AD[(App database, with NIST search)]
   end
   K --> KD
   W --> AD
   A --> AD
-  A --> C[(Chroma: NIST search)]
   A --> V[AI vendor]
-  M[MCP server, optional] --> C
+  M[MCP server, optional] --> AD
   X[Outside AI clients] --> M
 ```
 
@@ -42,7 +42,7 @@ flowchart LR
 
 **Add `web/` (Next.js) and `api/` (Python) at the top level. Leave existing Python folders in place.** Reviewed questions and scoring rules go in `content/`.
 
-**The app's agent calls its tools directly as Python functions. The MCP server becomes optional, for outside clients.** A one-time Compose job loads the NIST collection for both.
+**The app's agent calls its tools directly as Python functions. The MCP server becomes optional, for outside clients.** A one-time Compose job loads the NIST passages into the app database for both.
 
 *Alternative:* keep calling tools over MCP. That adds a service that can fail and has no sign-in, so it must never receive customer data.
 
@@ -73,6 +73,15 @@ flowchart LR
 - **Setup:** on a fresh volume, an init script creates both roles and databases, with passwords from the env file. Init scripts [don't run on an existing volume](https://hub.docker.com/_/postgres), so later changes need a documented manual step.
 - **Trade-off:** one restart or upgrade affects both.
 
+**Keep the NIST search in the app database, using [pgvector](https://github.com/pgvector/pgvector).** This replaces ChromaDB, so there is one less service to run and back up.
+
+- **Size limit:** our embedding model, Qwen3 Embedding 8B, gives 4,096 numbers per passage. pgvector [stores up to 16,000](https://github.com/pgvector/pgvector#vector-type), but its [HNSW](https://github.com/pgvector/pgvector#hnsw) and [IVFFlat](https://github.com/pgvector/pgvector#ivfflat) indexes stop at 2,000 for the `vector` type and 4,000 for `halfvec`.
+- **No vector index:** without one, pgvector [searches every passage and gives exact results](https://github.com/pgvector/pgvector#indexing). That is its default, and is fine for our few thousand passages. Revisit this if the collection grows a lot.
+- **Setup:** only a superuser may create the extension, so the init script does it, not a migration.
+- **Until the search moves:** ChromaDB and the MCP server keep working as they do now. The move is its own task.
+
+*Alternative:* keep ChromaDB. It works, but is a second database to run.
+
 The app's main tables:
 
 | Table | Holds |
@@ -82,6 +91,7 @@ The app's main tables:
 | memberships | user, business, role |
 | checkups, answers | question-set version and answers |
 | results | risk levels, reasons, control IDs, rules version |
+| NIST passages | text, control IDs, embedding |
 | plans, plan_items | step 5 |
 | chats, messages | step 5 |
 | user_ai_settings, ai_usage | step 5 settings; daily counts |
@@ -146,6 +156,7 @@ AI quality runs stay manual because they cost money. *Alternative:* run only the
 | # | Task (role) | Done when | Needs |
 |---|---|---|---|
 | 1 | PostgreSQL with both databases, API skeleton, migrations (Backend) | Health check and migration pass in CI; each role is refused by the other's database | Step 1 |
+| 1b | Move the NIST search from ChromaDB to pgvector, then remove ChromaDB (Data, Backend) | Search finds the right passages at least as often as before; the MCP server can read the passages but no customer tables; no Chroma service or package left | 1 |
 | 2 | Keycloak in Compose (Backend) | Fresh start gives a working realm; no secrets in repo | 1 |
 | 3 | Website skeleton, generated types, CI (Frontend) | Builds; stale types fail CI | 1 |
 | 4 | Sign-in and sign-out (Frontend) | Works in Compose; no tokens in browser | 2, 3 |

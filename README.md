@@ -203,6 +203,47 @@ uv run python cli.py
 
 ---
 
+## Database and API
+
+The new product's API is in `api/`. So far it has only a health check. Its data lives in one PostgreSQL server with two databases, `app` and `keycloak`. Each has its own login role, which is refused by the other database. pgvector is installed in `app`, ready for the NIST search to move there from ChromaDB.
+
+**Add these to `.env` first.** Docker Compose stops with an error for every command, including those for the existing app, until all three are set. Use a different value for each, for example from `openssl rand -hex 32`.
+
+```env
+POSTGRES_PASSWORD=
+APP_DB_PASSWORD=
+KEYCLOAK_DB_PASSWORD=
+```
+
+`docker compose up -d` then starts PostgreSQL, applies the migrations once, and starts the API. To start only this part, run `docker compose up -d --build api`.
+
+| Service | Address | Change the port with |
+|---------|---------|----------------------|
+| API health check | http://localhost:8002/health | `API_PORT` |
+| PostgreSQL | `localhost:5442` | `APP_DB_PORT` |
+
+**Changing passwords or setup on an existing volume.** `db/init/10-databases.sql` runs by itself only when the `postgres_data` volume is empty. After changing a service password in `.env`, or updating that file, run it again by hand. It keeps your data.
+
+```bash
+docker compose up -d postgres
+docker compose exec -u postgres postgres sh -c "psql -f /docker-entrypoint-initdb.d/10-databases.sql"
+docker compose up -d api
+```
+
+This does not change the administrator password. For that, run `docker compose exec -u postgres postgres psql -c '\password'`, then update `.env`.
+
+**Working on the API:**
+
+```bash
+uv run alembic -c api/alembic.ini upgrade head                              # apply migrations
+uv run alembic -c api/alembic.ini revision --autogenerate -m "add a table"  # write a new one
+uv run python -m api                                                        # run without Docker
+```
+
+The tests in `tests/test_api.py` need PostgreSQL running, with `APP_DB_PASSWORD` and `KEYCLOAK_DB_PASSWORD` set in your shell. Tests that need the database are skipped without them. They don't change your app tables.
+
+---
+
 ## MCP Server
 
 The tools run as a standalone HTTP server (streamable-HTTP transport, port 8001). Any MCP-compatible client can connect to it directly.

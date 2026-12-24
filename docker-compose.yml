@@ -64,6 +64,65 @@ services:
     networks:
       - cyber-net
 
+  postgres:
+    # pgvector's own image: PostgreSQL 18.7 with pgvector 1.0.0
+    image: pgvector/pgvector:1.0.0-pg18-trixie@sha256:63e9cea029fb69c2afb405eadc3e39e40d0619028d7745d203c04fd3352d3f2d
+    ports:
+      - "127.0.0.1:${APP_DB_PORT:-5442}:5432"
+    environment:
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env, see .env.example}
+      - APP_DB_PASSWORD=${APP_DB_PASSWORD:?Set APP_DB_PASSWORD in .env, see .env.example}
+      - KEYCLOAK_DB_PASSWORD=${KEYCLOAK_DB_PASSWORD:?Set KEYCLOAK_DB_PASSWORD in .env, see .env.example}
+    volumes:
+      # From PostgreSQL 18 the volume goes here, not in the data folder below it
+      - postgres_data:/var/lib/postgresql
+      # Runs on an empty volume only
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    networks:
+      - cyber-net
+    healthcheck:
+      # Over TCP: during first setup the server answers on its local socket only
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+  # Runs once and exits
+  api-migrate:
+    build: .
+    command: alembic -c api/alembic.ini upgrade head
+    environment: &api-environment
+      APP_DB_HOST: postgres
+      APP_DB_PORT: 5432
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD in .env, see .env.example}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - cyber-net
+
+  api:
+    build: .
+    command: python -m api
+    ports:
+      - "127.0.0.1:${API_PORT:-8002}:8002"
+    environment:
+      <<: *api-environment
+      API_HOST: 0.0.0.0
+      API_PORT: 8002
+    depends_on:
+      api-migrate:
+        condition: service_completed_successfully
+    networks:
+      - cyber-net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8002/health', timeout=4)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
 networks:
   cyber-net:
     driver: bridge
@@ -71,3 +130,4 @@ networks:
 volumes:
   chroma_data:
   chat_history:
+  postgres_data:
