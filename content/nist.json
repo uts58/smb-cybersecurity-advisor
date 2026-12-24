@@ -1,6 +1,6 @@
 {
   "status": "DRAFT",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "about": "The only place control names are kept. Every ID used in the other files must be here. Names were copied from NIST's published catalogs and checked on 2026-12-24; none is withdrawn.",
   "catalogs": {
     "csf": {

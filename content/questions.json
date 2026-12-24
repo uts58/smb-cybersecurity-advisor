@@ -1,7 +1,7 @@
 {
   "status": "DRAFT",
-  "version": "0.1.0",
-  "about": "Wording and order are the approved design (docs/design). rank orders the answers to one question from safest (0) upward; equal ranks count the same. assumed is what 'Not sure' counts as.",
+  "version": "0.2.0",
+  "about": "Wording and order are the approved design (docs/design), plus the changes the founder approved on 2026-12-24. rank orders the answers to one question from safest (0) upward; equal ranks count the same. assumed is what 'Not sure' counts as. skip_when lists the earlier answers that make a question pointless; skipped_as is the answer used instead, if any. exclusive means the answer can't be picked with others.",
   "not_sure": { "id": "not_sure", "text": "Not sure" },
   "setup": {
     "id": "people",
@@ -10,7 +10,7 @@
       { "id": "solo", "text": "Just me" },
       { "id": "team", "text": "Two or more" }
     ],
-    "used_for": "Chooses plan steps only. It never changes a risk level."
+    "used_for": "Decides whether question 4 is asked, and which plan steps fit."
   },
   "questions": [
     {
@@ -27,6 +27,7 @@
     {
       "id": "passwords", "number": 2, "section": "Email and sign-ins",
       "text": "How do people at your business keep track of work passwords?",
+      "hint": "If more than one is true, pick the one lowest on the list.",
       "why_we_ask": "Reused and shared passwords let one leak open many doors.",
       "options": [
         { "id": "manager", "rank": 0, "text": "A password manager app", "means": "Work passwords are kept in a password manager." },
@@ -59,7 +60,9 @@
         { "id": "sometimes", "rank": 1, "text": "Sometimes", "means": "A second person checks large payments only sometimes." },
         { "id": "one_person", "rank": 2, "text": "No, one person can send it", "means": "One person can send a large payment alone." }
       ],
-      "assumed": "sometimes"
+      "assumed": "sometimes",
+      "skip_when": { "people": ["solo"] },
+      "skipped_as": "one_person"
     },
     {
       "id": "bank_changes", "number": 5, "section": "Money and payments",
@@ -116,8 +119,7 @@
       "options": [
         { "id": "this_year", "rank": 0, "text": "Yes, in the last year", "means": "You got files back from your copy in the last year." },
         { "id": "long_ago", "rank": 1, "text": "Yes, but a long time ago", "means": "You last tested your copy a long time ago." },
-        { "id": "never", "rank": 2, "text": "No, never tried", "means": "You have never tested your copy." },
-        { "id": "no_copy", "rank": 3, "text": "We don't have a copy", "means": "You have no copy to test." }
+        { "id": "never", "rank": 2, "text": "No, never tried", "means": "You have never tested your copy." }
       ],
       "assumed": "never",
       "skip_when": { "copy": ["none"] }
@@ -136,14 +138,15 @@
     {
       "id": "data_kept", "number": 11, "section": "Computers and files", "multi": true,
       "text": "What do you keep about customers and staff?",
-      "hint": "Pick all that apply.",
+      "hint": "Pick all that apply. Leave out card numbers if only your card reader or payment company handles them.",
       "why_we_ask": "Some details do more harm if they leak, and you may have to tell the people affected.",
       "options": [
-        { "id": "contact", "rank": 0, "text": "Names, addresses and phone numbers", "means": "You keep names, addresses and phone numbers." },
-        { "id": "bank", "rank": 1, "text": "Bank account details", "means": "You keep bank account details." },
-        { "id": "card", "rank": 2, "text": "Payment card numbers", "means": "You keep payment card numbers." },
-        { "id": "id_number", "rank": 2, "text": "Social Security numbers or other ID", "means": "You keep Social Security numbers or other ID." },
-        { "id": "health", "rank": 2, "text": "Health information", "means": "You keep health information." }
+        { "id": "none", "rank": 0, "exclusive": true, "text": "None of these", "means": "You keep none of the details we listed." },
+        { "id": "contact", "rank": 1, "text": "Names, addresses and phone numbers", "means": "You keep names, addresses and phone numbers." },
+        { "id": "bank", "rank": 2, "text": "Bank account details", "means": "You keep bank account details." },
+        { "id": "card", "rank": 3, "text": "Payment card numbers", "means": "You keep payment card numbers." },
+        { "id": "id_number", "rank": 3, "text": "Social Security numbers or other ID", "means": "You keep Social Security numbers or other ID." },
+        { "id": "health", "rank": 3, "text": "Health information", "means": "You keep health information." }
       ],
       "assumed": ["contact", "bank"]
     },
@@ -193,16 +196,5 @@
       ],
       "assumed": "no"
     }
-  ],
-  "implies": [
-    { "when": { "copy": ["none"] }, "then": { "copy_test": "no_copy" }, "why": "No copy means nothing to test, so question 9 is skipped." },
-    { "when": { "copy_test": ["no_copy"] }, "then": { "copy": "none" }, "why": "If questions 8 and 9 disagree, the more cautious answer counts." }
-  ],
-  "proposed_changes": [
-    { "question": "copy_test", "change": "Remove the answer 'We don't have a copy'.", "why": "Question 9 is skipped when question 8 is 'No', so this answer can only contradict question 8." },
-    { "question": "data_kept", "change": "Add 'None of these', and the hint 'Leave out card numbers if only your card reader or payment company handles them.'", "why": "Without the hint, most shops would tick card numbers they never hold, and three risks would look worse than they are." },
-    { "question": "passwords", "change": "Add the hint 'If more than one is true, pick the one lowest on the list.'", "why": "People can use a password manager and still share a password." },
-    { "question": "payment_check", "change": "For a business of one, don't ask. Assume one person sends payments.", "why": "There is no second person, so the question only makes the owner feel bad." },
-    { "question": "setup", "change": "Stop asking for kind of business and number of devices. Ask people as 'Just me' or 'Two or more'.", "why": "Neither fact changes a level or a step. What the business keeps (question 11) covers the difference that matters." }
   ]
 }

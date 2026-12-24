@@ -1,6 +1,6 @@
 {
   "status": "DRAFT",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "about": "Listed in the fixed order used to break ties.",
   "risks": [
     { "id": "invoice", "name": "You pay a fake invoice", "about": "A thief poses as a supplier, a customer or your boss, and the money goes to them.", "csf": ["PR.AT-01", "PR.AA-05"], "sp800_53": ["AT-2(3)", "AC-3(2)", "AC-5"] },

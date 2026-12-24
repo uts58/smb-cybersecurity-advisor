@@ -1,8 +1,15 @@
 # Check-up content: draft for review
 
-**DRAFT 0.1.0. Not approved.** For the founder and an outside reviewer. You don't need to open the data files.
+**DRAFT 0.2.0. Not approved.** For the outside reviewer, who may challenge anything here, including the founder's decisions. You don't need to open the data files.
 
 The levels are our judgment. They are not odds, measurements or an audit.
+
+## Founder decisions, 2026-12-24
+
+1. Good habits can bring a risk to Low even when the harm would be high.
+2. Email opened by a password alone is High, however little data you keep.
+3. "Not sure" is scored as described below.
+4. The five question changes are accepted and applied. There are still 15 questions.
 
 ## How scoring works
 
@@ -48,19 +55,19 @@ The first matching line wins. Anything not listed gives the lowest rating shown.
 
 | | Likely | Harm |
 |---|---|---|
-| High | No second sign-in step (Q1); or only some have it, and passwords are shared (Q2) or nobody is trained | You keep bank, card, ID or health details (Q11) |
-| Medium | Only some have it; or passwords are shared | Contact details only |
+| High | No second sign-in step (Q1); or only some have it, and passwords are shared (Q2) or nobody is trained | Always |
+| Medium | Only some have it; or passwords are shared | Never |
 | Low | Everyone has it, and nothing is shared | Never |
 
-*Why:* NIST says passwords alone don't stop most attackers.
+*Why:* someone inside your email can reset your other passwords and send fake invoices in your name, whatever data you keep. NIST says passwords alone don't stop most attackers.
 
 **4. A lost phone or laptop exposes customer details**
 
 | | Likely | Harm |
 |---|---|---|
-| High | A stranger could probably open it (Q10) | Card, ID or health details |
+| High | A stranger could probably open it (Q10) | Card, ID or health details (Q11) |
 | Medium | Some don't lock | Bank details, or nobody to call |
-| Low | All lock | Contact details only |
+| Low | All lock | Contact details at most, and someone to call |
 
 **5. A past worker or helper still has access**
 
@@ -72,11 +79,10 @@ The first matching line wins. Anything not listed gives the lowest rating shown.
 
 ## Special cases
 
-- **"Not sure"** counts as the answer one step better than the worst. For Q3, Q13 and Q15 it counts as the worst, because not knowing is the gap. Results mark it in yellow and say whether finding out could move the level. Five or more adds: "these results are mostly careful guesses".
+- **"Not sure"** counts as the answer one step better than the worst. For Q3, Q9, Q13 and Q15 it counts as the worst, because not knowing is the gap. Results mark it in yellow and say whether finding out could move the level. Five or more adds: "these results are mostly careful guesses".
 - **No copy (Q8):** we skip Q9.
 - **Card, ID or health details:** we say laws or contracts may apply, that we can't tell which, and who to ask.
-- **Size:** changes steps only. Someone working alone gets "turn on payment alerts" instead of "have a second person approve".
-- **Kind of business:** unused. What you keep matters more.
+- **Working alone:** we skip Q4 and assume one person sends payments. The plan suggests bank payment alerts instead of a second approver.
 - **Doing well:** when all five are Low, we say nothing is urgent, and small steps go under "Within a year".
 
 ## The plan
@@ -92,29 +98,26 @@ All five businesses are made up.
 | **Fernhollow Plumbing** (the design's sample) | High: invoice, files, email. Medium: past worker, lost device | Call before paying; second approver; updates; second sign-in step |
 | **Marrow Lane Dental:** health records, good habits | All Low, plus the note about rules | Nothing urgent. Four small steps within a year |
 | **Juniper Books:** works alone, holds ID numbers, password only | High: invoice, files, email. Low: lost device, past worker | Call before paying; second sign-in step; separate copy; payment alerts |
-| **Two Kettles Cafe:** shared passwords, no copy, contact details only | Medium: files, email, invoice. Low: past worker, lost device | Call before paying; second approver; updates; second sign-in step |
+| **Two Kettles Cafe:** shared passwords, no copy, contact details only | High: email. Medium: files, invoice. Low: past worker, lost device | Second sign-in step; training; password manager; call before paying |
 | **Harbor Lane Print:** "not sure" to everything | High: invoice, files. Medium: past worker, email, lost device. Marked as guesses | Call before paying; second approver; updates; separate copy |
 
 The design showed Fernhollow's email risk as Medium and past worker as Low. Those levels were samples.
 
-## Proposed question changes
+## Question changes, now applied
 
-None is applied yet. The count stays at 15.
-
-1. **Q9:** remove "We don't have a copy". Skipping covers it.
-2. **Q11:** add "None of these", and tell people to leave out cards that only their payment company handles.
-3. **Q2:** add "If more than one is true, pick the one lowest on the list."
-4. **Q4:** don't ask people who work alone.
-5. **Setup:** drop kind of business and number of devices. Ask only "Just me" or "Two or more".
+1. **Q9:** "We don't have a copy" is gone, because we skip Q9 when there is no copy.
+2. **Q11:** added "None of these". The hint says to leave out card numbers that only your card reader or payment company handles.
+3. **Q2:** added "If more than one is true, pick the one lowest on the list."
+4. **Q4:** not asked when someone works alone.
+5. **Setup:** kind of business and number of devices are gone. People is "Just me" or "Two or more".
 
 ## Questions for the reviewer
 
-1. Is it right that good habits bring a risk to Low even when the harm would be high?
-2. Two Kettles has no second sign-in step and shares passwords, yet email is only Medium because it keeps little data. Should that be High?
-3. If everyone has a second sign-in step, is email Low even when nobody is trained?
-4. Is "one step better than the worst" fair for "not sure", or should we assume the worst?
-5. If some devices don't lock and you hold health details, is Medium enough?
-6. Does an untested copy deserve the same harm rating as a partial one?
-7. Are these the right five? We left out a break-in at a company you rely on, and losing your website or social media account.
-8. Should Q1 also ask about the bank and accounting software?
-9. Are the effort and cost labels realistic?
+1. If only some people have a second sign-in step, email is Medium, or High when passwords are shared or nobody is trained. Is that right?
+2. If everyone has a second sign-in step, is email Low even when nobody is trained?
+3. If some devices don't lock and you hold health details, is Medium enough?
+4. Does an untested copy deserve the same harm rating as a partial one?
+5. Are these the right five? We left out a break-in at a company you rely on, and losing your website or social media account.
+6. Should Q1 also ask about the bank and accounting software?
+7. Are the effort and cost labels realistic?
+8. Would you change any of the founder's decisions above?
