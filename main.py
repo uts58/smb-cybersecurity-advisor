@@ -1,3 +1,4 @@
+import logging
 import os
 
 import streamlit as st
@@ -6,6 +7,8 @@ from agent.agent import MCPAgent
 from chat_history import ChatHistory
 from helper.helper import render_llm_output, sanitize_text
 from pdf_report import generate_report
+
+logger = logging.getLogger(__name__)
 
 
 @st.cache_resource
@@ -78,14 +81,19 @@ def main():
                     st.warning("Session not found.")
 
         if st.session_state.messages:
-            pdf_bytes = generate_report(st.session_state.session_id, st.session_state.messages)
-            st.download_button(
-                "📥 Download Report (PDF)",
-                data=pdf_bytes,
-                file_name=f"report_{st.session_state.session_id}.pdf",
-                mime="application/pdf",
-                use_container_width=True,
-            )
+            try:
+                pdf_bytes = generate_report(st.session_state.session_id, st.session_state.messages)
+            except Exception:
+                logger.exception("PDF report generation failed")
+                st.warning("The PDF report couldn't be created. Your chat is not affected.")
+            else:
+                st.download_button(
+                    "📥 Download Report (PDF)",
+                    data=pdf_bytes,
+                    file_name=f"report_{st.session_state.session_id}.pdf",
+                    mime="application/pdf",
+                    use_container_width=True,
+                )
 
         if st.button("🔄 Clear Conversation", use_container_width=True):
             st.session_state.messages = []
