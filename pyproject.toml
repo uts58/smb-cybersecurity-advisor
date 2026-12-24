@@ -18,10 +18,17 @@ dependencies = [
     "pydantic-settings>=2.0",
     "streamlit>=1.57.0",
     "fpdf2>=2.8.0",
+    "fastapi>=0.168.4",
+    "sqlalchemy>=2.0.49",
+    "alembic>=1.20.1",
+    "psycopg[binary]>=3.3.11",
 ]
 
 [dependency-groups]
-dev = ["pytest>=9.0.3"]
+dev = [
+    "httpx2>=2.18.2",
+    "pytest>=9.0.3",
+]
 eval = [
     # Pinned exact — ragas.metrics.collections API is unstable across minor versions.
     "ragas==0.4.3",

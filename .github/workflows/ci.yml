@@ -20,5 +20,30 @@ jobs:
       - name: Sync dependencies
         run: uv sync --frozen --group eval
 
+      - name: Create throwaway database passwords
+        run: |
+          for name in POSTGRES_PASSWORD APP_DB_PASSWORD KEYCLOAK_DB_PASSWORD; do
+            echo "$name=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          done
+
+      - name: Start PostgreSQL
+        run: docker compose up -d --wait postgres
+
       - name: Run pytest
         run: uv run pytest tests/ -v
+
+      - name: Migrate and start the API with Compose
+        run: docker compose up -d --wait api
+
+      - name: Health check passes, then fails cleanly without the database
+        run: |
+          curl --fail --silent --show-error http://127.0.0.1:8002/health
+          docker compose stop postgres
+          status=$(curl --silent --output body.json --write-out '%{http_code}' http://127.0.0.1:8002/health)
+          cat body.json
+          test "$status" = 503
+          jq --exit-status '.error.code == "service_unavailable"' body.json
+
+      - name: Show container logs
+        if: failure()
+        run: docker compose logs postgres api-migrate api

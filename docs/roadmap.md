@@ -9,7 +9,7 @@
 | 1 | Chat and embeddings from any OpenAI-compatible vendor, with a new quality baseline | In progress |
 | 2 | Design and [technical plan](decisions/0001-product-architecture.md) | Done: technical plan accepted, design approved |
 | 3 | Full NIST CSF 2.0, and control names on every source | Next |
-| 4 | First complete piece: sign in, short check-up, top risks | Planned |
+| 4 | First complete piece: sign in, short check-up, top risks | In progress: database and API skeleton |
 | 5 | Action plan, report, chat with history and own-AI settings; then retire Streamlit | Planned |
 | Later | Progress tracking, repeat check-ups, IT provider accounts | Not scheduled |
 
@@ -17,6 +17,7 @@
 
 - A Next.js website replaces Streamlit once it can do the job.
 - Keycloak handles sign-in, and one PostgreSQL server holds two databases: one for Keycloak, one for the app.
+- pgvector replaces ChromaDB, so the NIST search will live in the app database. It moves in its own task; until then ChromaDB stays.
 - The existing Python agent, MCP server and NIST search stay, behind an API. In the app, calculators are in chat only.
 - Built-in AI settings come from the env file. Users can override the chat model with their own URL, key and model name.
 - The embedding model, Qwen3 Embedding 8B from a vendor, is one setting for the whole install.
