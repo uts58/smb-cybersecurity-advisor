@@ -256,11 +256,11 @@ Per-question scores print to stdout and persist to the config's `results_path`. 
 
 ### Latest results
 
-There is no current baseline. The knowledge base now contains NIST documents only, which changes what retrieval returns, so scores from before that change do not describe the current system. A NIST-only baseline is pending.
+There is no current baseline. The knowledge base now contains NIST documents only, which changes what retrieval returns, so scores from before that change do not describe the current system. A NIST-only baseline is pending. It cannot be run with the default config on a free or developer Groq account, because Groq [shut down](https://console.groq.com/docs/deprecations) `llama-3.3-70b-versatile` there on August 16, 2026.
 
 `data/eval_runs/pre_nist_only_partial.json` holds 36 of the 75 rows from the previous run, kept for reference. It is not a baseline: the other rows were removed, so its averages should not be compared with a new run. `data/eval_results_v1.json` holds 11 rows of an older run for the same reason.
 
-To record the baseline, run the eval above, check that all 51 questions were scored, and copy `data/eval_runs/default.json` to `data/eval_runs/baseline.json`.
+Once a working answer model is configured, record the baseline by running the eval above, checking that all 51 questions were scored, and copying `data/eval_runs/default.json` to `data/eval_runs/baseline.json`.
 
 ### Prompt versioning
 
