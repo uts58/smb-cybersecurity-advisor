@@ -1,0 +1,16 @@
+# Secrets and private data: must never end up in an image
+**/.env*
+data/chat_history/
+
+# Local tooling and caches
+.git/
+.github/
+.claude/
+.idea/
+**/.venv/
+**/venv/
+**/__pycache__/
+**/.pytest_cache/
+
+# Docs and local notes, not used at runtime
+*.md
