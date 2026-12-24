@@ -57,7 +57,7 @@ def calc_it_risk_score(
     safeguard_effectiveness: float,
 ) -> str:
     """Normalized cybersecurity risk score (0–100). All inputs should be in [0, 1]."""
-    raw = threat * vulnerability * impact * (1 - safeguard_effectiveness) * 20
+    raw = threat * vulnerability * impact * (1 - safeguard_effectiveness) * 100
     return str(max(0.0, min(100.0, raw)))
 
 
