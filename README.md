@@ -12,7 +12,7 @@ An AI-powered cybersecurity advisor for small and mid-sized businesses, providin
 
 The agent answers cybersecurity questions by combining:
 
-- **Security Guidance** — NIST and CIS control recommendations via semantic search
+- **Security Guidance** — NIST control recommendations via semantic search
 - **Risk Calculations** — SLE, ARO, ALE, ROSI, and more
 - **Budget Planning** — IT budget estimation and safeguard value analysis
 
@@ -49,9 +49,9 @@ smb-cybersecurity-advisor/
 ├── helper/
 │   └── helper.py             # Output rendering and text sanitization
 ├── data/
-│   ├── knowledge_base.jsonl  # Security knowledge base (JSONL format)
-│   ├── eval_dataset.jsonl    # Original 25 Q&A pairs, including calculator questions
-│   ├── eval_dataset_v2.jsonl # 75 RAG Q&A pairs, used by the default eval
+│   ├── knowledge_base.jsonl  # NIST knowledge base, 1,165 chunks (JSONL format)
+│   ├── eval_dataset.jsonl    # Original 18 Q&A pairs, including calculator questions
+│   ├── eval_dataset_v2.jsonl # 51 RAG Q&A pairs, used by the default eval
 │   └── eval_runs/            # Per-question eval results
 ├── eval/
 │   ├── configs/              # Eval configs (models, dataset, prompt version)
@@ -148,7 +148,7 @@ Langfuse tracing is optional when running locally — the agent skips it if `LAN
 
 **1. Start ChromaDB and TEI:**
 ```bash
-docker run -p 8000:8000 chromadb/chroma:1.4.4
+docker run -p 8000:8000 chromadb/chroma:1.5.9
 docker run -p 8002:80 ghcr.io/huggingface/text-embeddings-inference:cpu-1.9.3 \
   --model-id intfloat/e5-small-v2 --port 80
 ```
@@ -205,7 +205,7 @@ uv run python -m mcp_server
 
 | Tool | Description |
 |------|-------------|
-| `retrieve_cyber_context` | Semantic search over NIST/CIS knowledge base |
+| `retrieve_cyber_context` | Semantic search over the NIST knowledge base |
 | `calc_it_budget` | Estimate IT budget (~1.47% of revenue) |
 | `calc_sle` | Single Loss Expectancy (Asset Value × Exposure Factor) |
 | `calc_aro` | Annual Rate of Occurrence |
@@ -229,7 +229,7 @@ Tracing is gated on `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` being set in
 
 ## Evaluation
 
-The default eval uses 75 knowledge and application questions in `data/eval_dataset_v2.jsonl`, covering NIST CSF 2.0, NIST SP 800-53, and CIS Controls v8. The original 25-question set, which also has 7 calculator questions, is in `data/eval_dataset.jsonl`.
+The default eval uses 51 knowledge and application questions in `data/eval_dataset_v2.jsonl`, covering NIST CSF 2.0 and NIST SP 800-53. The original set of 18 questions, which includes 7 calculator questions, is in `data/eval_dataset.jsonl`.
 
 The RAGAS harness at `eval/run_ragas.py` scores the knowledge/application questions on three metrics:
 
@@ -247,7 +247,7 @@ Calculator questions are skipped — they're tool-use, not RAG.
 docker compose up -d
 uv sync --group eval
 uv run python -m eval.run_ragas --config eval/configs/default.yaml
-uv run python eval/summarize.py                  # compare against the saved baseline
+uv run python eval/summarize.py                  # summary table for every saved run
 ```
 
 Per-question scores print to stdout and persist to the config's `results_path`. Questions already in that file are skipped, so an interrupted run can be resumed; use a new path to start over.
@@ -256,19 +256,11 @@ Per-question scores print to stdout and persist to the config's `results_path`. 
 
 ### Latest results
 
-75 RAG questions, `e5-small-v2` embeddings, `llama-3.3-70b-versatile` as answerer, `openai/gpt-oss-120b` as judge, top-k = 5, RAGAS `ragas.metrics.collections` API with `strictness=1`.
+There is no current baseline. The knowledge base now contains NIST documents only, which changes what retrieval returns, so scores from before that change do not describe the current system. A NIST-only baseline is pending. It cannot be run with the default config on a free or developer Groq account, because Groq [shut down](https://console.groq.com/docs/deprecations) `llama-3.3-70b-versatile` there on August 16, 2026.
 
-| Metric | Score |
-|--------|------:|
-| `faithfulness` | **0.848** |
-| `context_recall` | **0.817** |
-| `answer_relevancy` | **0.858** |
+`data/eval_runs/pre_nist_only_partial.json` holds 36 of the 75 rows from the previous run, kept for reference. It is not a baseline: the other rows were removed, so its averages should not be compared with a new run. `data/eval_results_v1.json` holds 11 rows of an older run for the same reason.
 
-Per-question results are in `data/eval_runs/baseline.json`.
-
-**Known weak spots**
-
-- `cis_001` — "How many top-level Controls are defined in CIS Controls v8?" — scores 0 on both `context_recall` and `faithfulness`. The numeric answer "18" isn't surfacing in retrieved chunks because the count appears only inline in the source PDF's preamble. Candidate fix: per-Control synthetic chunks plus a one-line summary chunk for the overall count.
+Once a working answer model is configured, record the baseline by running the eval above, checking that all 51 questions were scored, and copying `data/eval_runs/default.json` to `data/eval_runs/baseline.json`.
 
 ### Prompt versioning
 

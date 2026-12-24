@@ -80,13 +80,13 @@ def test_retrieve_returns_correct_shape():
     kb = make_kb(
         ids=["id_0", "id_1"],
         documents=["doc A", "doc B"],
-        metadatas=[{"source": "NIST"}, {"source": "CIS"}],
+        metadatas=[{"source": "NIST CSF 2.0"}, {"source": "NIST SP 800-53"}],
         distances=[0.1, 0.3],
     )
     results = kb.retrieve("firewall", top_k=2)
     assert len(results) == 2
     assert results[0]["text"] == "doc A"
-    assert results[0]["source"] == "NIST"
+    assert results[0]["source"] == "NIST CSF 2.0"
     assert results[0]["score"] == pytest.approx(0.1)
 
 

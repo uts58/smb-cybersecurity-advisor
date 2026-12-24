@@ -6,7 +6,7 @@ embedding:
   name: e5-small-v2
   tei_base_url: http://localhost:8002
   tei_model: intfloat/e5-small-v2
-  chroma_collection: cyber_knowledge_e5_small
+  chroma_collection: cyber_knowledge_nist_e5_small
 llm:
   provider: groq
   model: llama-3.3-70b-versatile

@@ -3,7 +3,7 @@
 Run::
 
     python eval/summarize.py                       # all runs
-    python eval/summarize.py 'data/eval_runs/baseline.json'
+    python eval/summarize.py 'data/eval_runs/default.json'
     python eval/summarize.py --by difficulty       # subgroup breakdown
     python eval/summarize.py --by source_doc
 

@@ -8,7 +8,7 @@ class Settings(BaseSettings):
     tei_model: str = "intfloat/e5-small-v2"
     chroma_host: str = "localhost"
     chroma_port: int = 8000
-    chroma_collection: str = "cyber_knowledge_e5_small"
+    chroma_collection: str = "cyber_knowledge_nist_e5_small"
     mcp_port: int = 8001
     kb_path: str = "data/knowledge_base.jsonl"
 
