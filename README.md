@@ -1,22 +1,41 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/brand/banner-dark.png">
+  <img src="assets/brand/banner-light.png" width="100%" alt="Cybersecurity Advisor for Small Business: know what to fix first. The drawing shows an inspection report shaped like a small shop. Three things in it are numbered in the order to fix them: an envelope in the letter slot, a laptop in the window and a key left in the door.">
+</picture>
+
 # Cybersecurity Advisor for Small Business
 
-![Cybersecurity Advisor for Small Business](https://socialify.git.ci/uts58/smb-cybersecurity-advisor/image?custom_language=Python&font=Inter&forks=1&language=1&name=1&pattern=Solid&stargazers=1&theme=Light)
+[![CI status](https://github.com/uts58/smb-cybersecurity-advisor/actions/workflows/ci.yml/badge.svg)](https://github.com/uts58/smb-cybersecurity-advisor/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-17593F)](LICENSE)
 
-[![CI](https://github.com/uts58/smb-cybersecurity-advisor/actions/workflows/ci.yml/badge.svg)](https://github.com/uts58/smb-cybersecurity-advisor/actions/workflows/ci.yml)
+An open-source AI cybersecurity advisor for small businesses. Ask a security question in plain English and get an answer based on NIST guidance, or work out what a risk could cost you. You run it yourself, with the AI vendor you choose.
 
-An AI-powered cybersecurity advisor for small and mid-sized businesses, providing intelligent guidance on security controls, risk assessment, and budget planning.
+**Status:** in development. The chat works today. A guided cybersecurity check-up for business owners is being built and isn't ready to use yet.
 
 ---
 
 ## Overview
 
-The agent answers cybersecurity questions by combining:
+### What works today
 
-- **Security Guidance** — NIST control recommendations via semantic search
-- **Risk Calculations** — SLE, ARO, ALE, ROSI, and more
-- **Budget Planning** — IT budget estimation and safeguard value analysis
+- **Security questions:** the advisor searches NIST SP 800-53 and the NIST CSF 2.0 overview guide, then answers from what it finds.
+- **Risk calculations:** expected yearly loss (ALE), return on security spending (ROSI), payback period and other common risk formulas.
+- **Budget estimates:** a rough IT budget based on your revenue, and what a safeguard is worth compared with its cost.
 
-It exposes all tools as a **standalone MCP HTTP server**, making them available to any MCP-compatible client (Claude Desktop, CLI agents, etc.) in addition to the built-in Streamlit UI and CLI.
+You can use it in a web chat or on the command line. The same tools run as an MCP server, so other MCP clients can use them too. To try it, go to [Setup](#setup).
+
+### What we're building
+
+The guided check-up will be a cybersecurity risk assessment for owners who aren't technical. You'll answer 15 plain questions and get your biggest risks ranked high, medium or low, a plan that says what to fix first, and a report you can share. It comes with a new website and sign-in. None of this is available yet. You can read the [roadmap](docs/roadmap.md) and the [design](docs/design/spec.md).
+
+### Who it's for
+
+- **Small business owners** are who the check-up is being designed for. Until it's ready, setting up the project takes some technical skill.
+- **Developers and IT people** can run the chat today, connect the MCP server to their own tools, or build on the code.
+
+### What it isn't
+
+It gives general guidance, and AI answers can be wrong. It doesn't scan your computers, and it isn't an audit or proof that you comply with any law or standard. The project uses NIST's public documents but isn't affiliated with or endorsed by NIST.
 
 ---
 
