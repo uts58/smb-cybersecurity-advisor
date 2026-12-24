@@ -12,12 +12,15 @@ class Settings(BaseSettings):
 
     api_host: str = "127.0.0.1"
     api_port: int = 8002
+    # These defaults reach the Compose PostgreSQL from outside Docker. Compose
+    # passes its own containers the values they need.
     app_db_host: str = "localhost"
     app_db_port: int = 5442
     app_db_name: str = "app"
     app_db_user: str = "app"
     # No default: it must be set.
     app_db_password: SecretStr = SecretStr("")
+    app_db_sslmode: str = "prefer"
 
     def database_url(self) -> URL:
         password = self.app_db_password.get_secret_value()
@@ -33,4 +36,5 @@ class Settings(BaseSettings):
             host=self.app_db_host,
             port=self.app_db_port,
             database=self.app_db_name,
+            query={"sslmode": self.app_db_sslmode},
         )

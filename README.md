@@ -159,6 +159,7 @@ If your vendor rejects large requests, lower `EMBEDDING_BATCH_SIZE` (default 32 
 - If you set `CHROMA_COLLECTION`, remove it or give it a new name.
 - The passages changed, so the first start sends all of them to your embedding vendor again, about 300,000 tokens. The old collection is no longer used but stays on disk.
 - If you set `PROMPT_VERSION=v1`, remove it. `v2` is the default and tells the agent to cite control IDs and names.
+- Set the three database passwords described under [Setup](#docker-compose). If you had changed `APP_DB_PORT`, rename it to `POSTGRES_PORT`: `APP_DB_PORT` is now the port the API connects to.
 - Start with `docker compose up -d --build --remove-orphans`, which also removes the old embedding container. Its `tei_cache` volume is no longer used. If you run Langfuse, pass both files, or this command removes its containers too: `docker compose -f docker-compose.yml -f docker-compose.langfuse.yml up -d --build --remove-orphans`.
 
 ---
@@ -166,6 +167,8 @@ If your vendor rejects large requests, lower `EMBEDDING_BATCH_SIZE` (default 32 
 ## Setup
 
 ### Docker Compose
+
+**First, set three database passwords in `.env`:** `POSTGRES_PASSWORD`, `APP_DB_PASSWORD` and `KEYCLOAK_DB_PASSWORD`. Docker Compose stops with an error for every command until all three are set. Use a different value for each, for example from `openssl rand -hex 32`.
 
 The stack is split into two compose files — core app and observability — so you can run them independently.
 
@@ -230,22 +233,18 @@ uv run python cli.py
 
 The new product's API is in `api/`. So far it has only a health check. Its data lives in one PostgreSQL server with two databases, `app` and `keycloak`. Each has its own login role, which is refused by the other database. pgvector is installed in `app`, ready for the NIST search to move there from ChromaDB.
 
-**Add these to `.env` first.** Docker Compose stops with an error for every command, including those for the existing app, until all three are set. Use a different value for each, for example from `openssl rand -hex 32`.
+The connection details for both databases are in `.env`. The values in `.env.example` match the PostgreSQL container, so they work as they are once the three passwords from [Setup](#docker-compose) are filled in.
 
-```env
-POSTGRES_PASSWORD=
-APP_DB_PASSWORD=
-KEYCLOAK_DB_PASSWORD=
-```
-
-`docker compose up -d` then starts PostgreSQL, applies the migrations once, and starts the API. To start only this part, run `docker compose up -d --build api`.
+`docker compose up -d` starts PostgreSQL, applies the migrations once, and starts the API. To start only this part, run `docker compose up -d --build api`.
 
 | Service | Address | Change the port with |
 |---------|---------|----------------------|
 | API health check | http://localhost:8002/health | `API_PORT` |
-| PostgreSQL | `localhost:5442` | `APP_DB_PORT` |
+| PostgreSQL | `localhost:5442` | `POSTGRES_PORT` |
 
-**Changing passwords or setup on an existing volume.** `db/init/10-databases.sql` runs by itself only when the `postgres_data` volume is empty. After changing a service password in `.env`, or updating that file, run it again by hand. It keeps your data.
+**Using your own database.** Change that database's lines in `.env`: `APP_DB_*` for the app, `KEYCLOAK_DB_*` for Keycloak, which nothing uses yet. The database and user must already exist, and the user must be allowed to create tables. The app database also needs the pgvector extension: run `CREATE EXTENSION vector;` in it, which often takes an administrator. Set the SSL mode to `require` if your server expects encrypted connections. The PostgreSQL container still starts, still needs its passwords, and sits unused.
+
+**Changing passwords or setup on an existing volume.** `db/init/10-databases.sql` runs by itself only when the `postgres_data` volume is empty. After changing a service password in `.env`, or updating that file, run it again by hand. It keeps your data. A new database or user name creates a new, empty database or a new user. Nothing is renamed or moved.
 
 ```bash
 docker compose up -d postgres
@@ -255,7 +254,7 @@ docker compose up -d api
 
 This does not change the administrator password. For that, run `docker compose exec -u postgres postgres psql -c '\password'`, then update `.env`.
 
-**Working on the API:**
+**Working on the API.** To run it outside Docker with the PostgreSQL container, set `APP_DB_HOST=localhost` and `APP_DB_PORT=5442` in your shell. They override `.env`.
 
 ```bash
 uv run alembic -c api/alembic.ini upgrade head                              # apply migrations
@@ -263,7 +262,7 @@ uv run alembic -c api/alembic.ini revision --autogenerate -m "add a table"  # wr
 uv run python -m api                                                        # run without Docker
 ```
 
-The tests in `tests/test_api.py` need PostgreSQL running, with `APP_DB_PASSWORD` and `KEYCLOAK_DB_PASSWORD` set in your shell. Tests that need the database are skipped without them. They don't change your app tables.
+The tests in `tests/test_api.py` need PostgreSQL running, with `APP_DB_PASSWORD` and `KEYCLOAK_DB_PASSWORD` set in your shell, plus any names, users or `POSTGRES_PORT` you changed. Tests that need the database are skipped without them. They don't change your app tables.
 
 ---
 

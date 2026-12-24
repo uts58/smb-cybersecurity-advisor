@@ -44,6 +44,20 @@ jobs:
           test "$status" = 503
           jq --exit-status '.error.code == "service_unavailable"' body.json
 
+      - name: Repeat with custom database names and users
+        env:
+          COMPOSE_PROJECT_NAME: custom-names
+          POSTGRES_PORT: 5443
+          API_PORT: 8003
+          APP_DB_NAME: Customer's data=1
+          APP_DB_USER: Shop "App"
+          KEYCLOAK_DB_NAME: sign-in db
+          KEYCLOAK_DB_USER: sign-in user
+        run: |
+          docker compose up -d --wait api || { docker compose logs; exit 1; }
+          uv run pytest tests/test_api.py -v
+          curl --fail --silent --show-error http://127.0.0.1:8003/health
+
       - name: Show container logs
         if: failure()
         run: docker compose logs postgres api-migrate api
