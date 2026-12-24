@@ -131,7 +131,7 @@ If your vendor rejects large requests, lower `EMBEDDING_BATCH_SIZE` (default 32 
 - Add `EMBEDDING_BASE_URL` and `EMBEDDING_API_KEY` to `.env`, plus `EMBEDDING_MODEL` if your vendor uses another name. `TEI_URL` and `TEI_MODEL` are no longer read.
 - An existing `GROQ_API_KEY` still works for chat. It is used only when `LLM_API_KEY` is empty and `LLM_BASE_URL` points at Groq, so it is never sent to another vendor.
 - If you set `CHROMA_COLLECTION`, remove it or give it a new name.
-- Start with `docker compose up -d --build --remove-orphans`, which also removes the old embedding container. Its `tei_cache` volume is no longer used.
+- Start with `docker compose up -d --build --remove-orphans`, which also removes the old embedding container. Its `tei_cache` volume is no longer used. If you run Langfuse, pass both files, or this command removes its containers too: `docker compose -f docker-compose.yml -f docker-compose.langfuse.yml up -d --build --remove-orphans`.
 
 ---
 
