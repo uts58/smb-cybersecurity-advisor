@@ -1,6 +1,6 @@
 # Roadmap
 
-**Product:** a guided security check-up for small businesses. An owner answers plain questions and gets ranked risks in dollars, an action plan within budget, and a report. Chat is there to help. Security guidance comes from NIST only.
+**Product:** a guided security check-up for small businesses. An owner answers plain questions and gets risks ranked high, medium or low with reasons, an action plan, and a report. None of these show dollar figures. Chat is there to help. Security guidance comes from NIST only.
 
 **First users:** business owners. Accounts for IT providers with several clients come later.
 
@@ -16,14 +16,14 @@
 ## How it is built
 
 - A Next.js website replaces Streamlit once it can do the job.
-- Keycloak handles sign-in, and PostgreSQL stores the data.
-- The existing Python agent, calculators, MCP server and NIST search stay, behind an API.
+- Keycloak handles sign-in, and one PostgreSQL server holds two databases: one for Keycloak, one for the app.
+- The existing Python agent, MCP server and NIST search stay, behind an API. In the app, calculators are in chat only.
 - Built-in AI settings come from the env file. Users can override the chat model with their own URL, key and model name.
 - The embedding model, Qwen3 Embedding 8B from a vendor, is one setting for the whole install.
 - Everything runs locally with Docker Compose.
 
 ## Open question
 
-The product has no source yet for loss and likelihood figures. Dollar amounts in step 4 depend on that research and on the founder's decisions in the technical plan.
+The scoring rules are expert judgment. They need a second reviewer, whom the founder will choose, before step 4 ships.
 
 Hosting and going online are outside this roadmap.
