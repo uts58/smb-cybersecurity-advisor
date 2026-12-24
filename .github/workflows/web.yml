@@ -1,0 +1,64 @@
+name: Website
+
+# Runs on every pull request, even when web/ hasn't changed. If this check is ever required
+# for merging, a workflow skipped by a path filter would leave the pull request waiting forever.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A new push to a pull request replaces the run in progress. Runs on main always finish.
+concurrency:
+  group: web-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: Website checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22 # the oldest release line web/README.md supports
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install packages
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Production build and browser tests
+        run: npm run test:browser
+
+      - name: Keep the browser screenshots
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-test-results
+          path: web/test-results/
+          if-no-files-found: ignore
+          retention-days: 5

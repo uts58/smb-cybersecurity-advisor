@@ -9,7 +9,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   workers: 2,
   reporter: "list",
-  use: { browserName: "chromium" },
+  use: { browserName: "chromium", screenshot: "only-on-failure" },
   projects: [
     { name: "production", testMatch: "production/*.spec.ts", use: { baseURL: production } },
     { name: "development", testMatch: "development/*.spec.ts", use: { baseURL: development }, timeout: 60_000 },
