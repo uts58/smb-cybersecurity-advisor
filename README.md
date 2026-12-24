@@ -1,7 +1,4 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/brand/banner-dark.png">
-  <img src="assets/brand/banner-light.png" width="100%" alt="Cybersecurity Advisor for Small Business: know what to fix first. The drawing shows an inspection report shaped like a small shop. Three things in it are numbered in the order to fix them: an envelope in the letter slot, a laptop in the window and a key left in the door.">
-</picture>
+<img src="assets/brand/banner-light.png" width="100%" alt="Cybersecurity Advisor for Small Business: know what to fix first. The drawing shows an inspection report shaped like a small shop. Three things in it are numbered in the order to fix them: an envelope in the letter slot, a laptop in the window and a key left in the door.">
 
 # Cybersecurity Advisor for Small Business
 
