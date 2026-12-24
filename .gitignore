@@ -187,3 +187,6 @@ fabric.properties
 # idea folder, uncomment if you don't need it
 .idea/
 
+
+# Local chat history (user conversations)
+data/chat_history/

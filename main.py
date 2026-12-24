@@ -3,13 +3,20 @@ import os
 import streamlit as st
 
 from agent.agent import MCPAgent
+from chat_history import ChatHistory
 from helper.helper import render_llm_output, sanitize_text
+from pdf_report import generate_report
 
 
 @st.cache_resource
 def initialize_agent() -> MCPAgent:
     with st.spinner("Starting MCP server and loading knowledge base..."):
         return MCPAgent()
+
+
+@st.cache_resource
+def initialize_history() -> ChatHistory:
+    return ChatHistory()
 
 
 def main():
@@ -25,7 +32,10 @@ def main():
     st.markdown("#### AI-powered cybersecurity advisor for small and mid-sized businesses")
 
     agent = initialize_agent()
+    history = initialize_history()
 
+    if "session_id" not in st.session_state:
+        st.session_state.session_id = ChatHistory.new_session_id()
     if "messages" not in st.session_state:
         st.session_state.messages = []
 
@@ -53,8 +63,33 @@ def main():
                 st.session_state.pending_query = example
 
         st.divider()
+
+        st.caption(f"Session ID: `{st.session_state.session_id}`")
+
+        with st.expander("Load previous session"):
+            prev_id = st.text_input("Session ID", key="load_session_input", label_visibility="collapsed", placeholder="Enter session ID…")
+            if st.button("Load", use_container_width=True) and prev_id:
+                loaded = history.load_session(prev_id.strip())
+                if loaded:
+                    st.session_state.session_id = prev_id.strip()
+                    st.session_state.messages = loaded
+                    st.rerun()
+                else:
+                    st.warning("Session not found.")
+
+        if st.session_state.messages:
+            pdf_bytes = generate_report(st.session_state.session_id, st.session_state.messages)
+            st.download_button(
+                "📥 Download Report (PDF)",
+                data=pdf_bytes,
+                file_name=f"report_{st.session_state.session_id}.pdf",
+                mime="application/pdf",
+                use_container_width=True,
+            )
+
         if st.button("🔄 Clear Conversation", use_container_width=True):
             st.session_state.messages = []
+            st.session_state.session_id = ChatHistory.new_session_id()
             st.rerun()
 
     for message in st.session_state.messages:
@@ -70,6 +105,7 @@ def main():
 
     if process_query and user_input:
         st.session_state.messages.append({"role": "user", "content": user_input})
+        history.save_message(st.session_state.session_id, "user", user_input)
         with st.chat_message("user"):
             render_llm_output(user_input)
 
@@ -79,6 +115,7 @@ def main():
                     output = agent.invoke(list(st.session_state.messages))
                     render_llm_output(output)
                     st.session_state.messages.append({"role": "assistant", "content": output})
+                    history.save_message(st.session_state.session_id, "assistant", output)
                 except Exception as e:
                     error_msg = f"Error: {e}"
                     st.error(error_msg)

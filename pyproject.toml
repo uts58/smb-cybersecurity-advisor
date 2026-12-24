@@ -17,12 +17,15 @@ dependencies = [
     "langfuse>=4.6.1",
     "pydantic-settings>=2.0",
     "streamlit>=1.57.0",
+    "fpdf2>=2.8.0",
 ]
 
 [dependency-groups]
 dev = ["pytest>=9.0.3"]
 eval = [
-    "ragas>=0.4.3",
+    # Pinned exact — ragas.metrics.collections API is unstable across minor versions.
+    "ragas==0.4.3",
     "datasets>=3.0.0",
     "langchain-openai>=0.2.0",
+    "pyyaml>=6.0",
 ]
