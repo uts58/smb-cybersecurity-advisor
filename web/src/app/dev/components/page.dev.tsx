@@ -160,7 +160,7 @@ export default function ComponentsPage() {
                 name="Sample risk A"
                 level="high"
                 why="A sentence saying why it matters here."
-                likely="medium"
+                likely="high"
                 harm="high"
                 answers={[
                   { text: "A made-up answer.", questionNumber: 1, href: here },

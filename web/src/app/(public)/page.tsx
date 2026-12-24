@@ -10,11 +10,11 @@ const heading = "Find your biggest cyber risks, and what to fix first";
 
 export const metadata: Metadata = { title: heading };
 
-/* A made-up picture of the results, labelled as a sample on the page. Real risks come from the API. */
+/* The top of the made-up Fernhollow example in content/examples.json, labelled as a sample. Real risks come from the API. */
 const sample: readonly { name: string; level: Level }[] = [
   { name: "You pay a fake invoice", level: "high" },
   { name: "Your files get locked and work stops", level: "high" },
-  { name: "Someone gets into a work email account", level: "medium" },
+  { name: "Someone gets into a work email account", level: "high" },
 ];
 
 export default function WelcomePage() {

@@ -4,11 +4,19 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 const state = {
-  answers: QUESTIONS.map((q, i) => (i < 6 ? q.a : null)),
+  answers: QUESTIONS.map((q, i) => (i < 6 ? q.a : null)), solo: false,
   done: new Set(), audience: "client", planned: false,
   ai: "default", timer: null, chat: [], fromReview: false,
 };
 const fillSample = () => { state.answers = QUESTIONS.map(q => q.a); };
+/* Skipped questions aren't shown or counted, so the numbers an owner sees have no gaps.
+   Addresses keep the full numbering: #/checkup/5 is always the bank details question. */
+const isAsked = n => !QUESTIONS[n - 1].skip?.(state);
+const asked = () => QUESTIONS.map((q, i) => i + 1).filter(isAsked);
+const shown = n => asked().indexOf(n) + 1;
+const total = () => asked().length;
+const firstOpen = () => asked().find(n => state.answers[n - 1] === null);
+const planSteps = () => Object.entries(PLAN[state.solo ? "solo" : "team"]).flatMap(([when, ids]) => ids.map(id => ({ ...STEPS.find(s => s.id === id), when })));
 const later = (fn, ms) => { state.timer = setTimeout(fn, ms); };
 
 /* ---------- shared pieces ---------- */
@@ -89,46 +97,45 @@ const code = () => authPage(`
   <p><a href="#/signin">Use a recovery code instead</a></p>`);
 const handoff = () => `<div class="auth"><div class="sheet auth-box"><h1>Taking you to secure sign-in</h1><p role="status">This should only take a moment.</p><p><a href="#/signin/create">Continue if nothing happens</a></p></div></div>`;
 
+const people = () => (state.solo ? "Just me" : "Two or more");
 const setup = () => `
 <div class="wrap narrow">
   <h1>Tell us about your business</h1>
-  <p class="lead">Four quick facts, so the advice fits a business like yours. Rough answers are fine.</p>
+  <p class="lead">Two quick facts, so the advice fits a business like yours.</p>
   <form class="sheet pad" data-go="#/checkup/1">
     <div class="field"><label for="bn">Business name</label><p class="hint" id="bnh">This goes on your report.</p><input id="bn" aria-describedby="bnh" autocomplete="organization" value="${esc(BUSINESS.name)}" required></div>
-    <div class="field"><label for="bt">What kind of business is it?</label><select id="bt"><option>Building and trades</option><option>Shop or restaurant</option><option>Health or dental office</option><option>Accounting, legal or other office</option><option>Making or shipping goods</option><option>Something else</option></select></div>
-    <div class="field"><label for="pp">How many people work there, counting you?</label><input id="pp" class="short" inputmode="numeric" value="12" required></div>
-    <div class="field"><label for="dv">About how many computers, phones and tablets do you use for work?</label><input id="dv" class="short" inputmode="numeric" value="18" required></div>
+    <fieldset><legend>How many people work at the business?</legend>${["Just me", "Two or more"].map(o => `<label class="opt"><input type="radio" name="people" value="${o}" ${o === people() ? "checked" : ""}><span>${o}</span></label>`).join("")}</fieldset>
     <button class="btn" type="submit">Save and start the questions</button>
   </form>
 </div>`;
 
-const nextQ = () => state.answers.indexOf(null) + 1 || 1;
+const nextQ = () => firstOpen() || 1;
 const carryOn = () => `<a class="btn" href="#/checkup/${nextQ()}">Carry on</a>`;
-const answered = () => state.answers.filter(a => a !== null).length;
-const pips = cur => `<div class="pips" aria-hidden="true">${QUESTIONS.map((q, i) => `<i class="${i === cur ? "cur" : state.answers[i] !== null ? "on" : ""}${i && q.s !== QUESTIONS[i - 1].s ? " gap" : ""}"></i>`).join("")}</div>`;
+const answered = () => asked().filter(n => state.answers[n - 1] !== null).length;
+const pips = cur => `<div class="pips" aria-hidden="true">${asked().map((n, k, all) => `<i class="${n === cur ? "cur" : state.answers[n - 1] !== null ? "on" : ""}${k && QUESTIONS[n - 1].s !== QUESTIONS[all[k - 1] - 1].s ? " gap" : ""}"></i>`).join("")}</div>`;
 
 const home = kind => {
-  if (kind === "new") return `<div class="wrap narrow"><h1>Welcome, Dana</h1>${notice("plain", "Start with the check-up", "Your risks, plan and report all come from it. It’s 15 questions and takes about 10 minutes.", '<a class="btn" href="#/setup">Start the check-up</a>')}</div>`;
+  if (kind === "new") return `<div class="wrap narrow"><h1>Welcome, Dana</h1>${notice("plain", "Start with the check-up", `Your risks, plan and report all come from it. It’s ${total()} questions and takes about 10 minutes.`, '<a class="btn" href="#/setup">Start the check-up</a>')}</div>`;
   if (kind === "done") return `<div class="wrap narrow"><h1>Welcome back, Dana</h1>
     ${notice("plain", "Your next step: call before you pay new bank details", "It’s free, takes about an hour, and helps with your biggest risk.", '<a class="btn" href="#/plan">Open your plan</a>')}
     <div class="sheet"><ul class="links">
       <li><a href="#/results">Your top 5 risks</a><span>From the check-up on ${BUSINESS.date}</span></li>
-      <li><a href="#/checkup/9">Firm up 3 “not sure” answers</a><span>They could move a risk up or down</span></li>
+      <li><a href="#/checkup/9">Firm up 3 “not sure” answers</a><span>One of them could lower a risk</span></li>
       <li><a href="#/checkup/review">Change your answers</a><span>We suggest a fresh look every 6 months</span></li>
     </ul></div></div>`;
-  const next = state.answers.indexOf(null);
-  if (next < 0) return home("done");
+  const next = firstOpen();
+  if (!next) return home("done");
   return `<div class="wrap narrow"><h1>Welcome back, Dana</h1>
-    <div class="notice plain"><h2>Pick up at question ${next + 1}</h2><p>You’ve answered ${answered()} of 15. About ${Math.max(1, Math.round((15 - answered()) * .6))} minutes left. Everything so far is saved.</p>${pips(next)}<div class="actions"><a class="btn" href="#/checkup/${next + 1}">Carry on</a><a class="btn quiet" href="#/checkup/review">See my answers</a></div></div>
+    <div class="notice plain"><h2>Pick up at question ${shown(next)}</h2><p>You’ve answered ${answered()} of ${total()}. About ${Math.max(1, Math.round((total() - answered()) * .6))} minutes left. Everything so far is saved.</p>${pips(next)}<div class="actions"><a class="btn" href="#/checkup/${next}">Carry on</a><a class="btn quiet" href="#/checkup/review">See my answers</a></div></div>
     <p>Your risks, plan and report will be ready when you finish. Until then, you can <a href="#/chat">ask a question</a>.</p></div>`;
 };
 
 const checkup = (n, err) => {
-  const i = n - 1, q = QUESTIONS[i], v = state.answers[i], type = q.multi ? "checkbox" : "radio";
+  const all = asked(), i = n - 1, q = QUESTIONS[i], v = state.answers[i], back = all[all.indexOf(n) - 1], type = q.multi ? "checkbox" : "radio";
   const isOn = o => (Array.isArray(v) ? v.includes(o) : v === o);
   const opt = (o, k) => `<label class="opt${o === NOT_SURE ? " unsure" : ""}"><input type="${type}" name="a" value="${esc(o)}" ${isOn(o) ? "checked" : ""}><span>${esc(o)}${o === NOT_SURE ? "<small>That’s fine. We’ll use a careful guess and mark it.</small>" : ""}</span></label>`;
   return `<div class="wrap ask-grid">
-  <div class="progress"><p><strong>Question ${n} of 15</strong> <span class="muted">${q.s}</span></p>${pips(i)}</div>
+  <div class="progress"><p><strong>Question ${shown(n)} of ${total()}</strong> <span class="muted">${q.s}</span></p>${pips(n)}</div>
   <form id="qform" data-n="${n}" novalidate>
     ${err === "offline" ? '<p class="err box" role="alert">We couldn’t save that answer. Check your internet connection. Your answer is still here, and we’ll keep trying.</p>' : ""}
     <fieldset ${q.hint ? 'aria-describedby="qh"' : ""}><legend><h1>${q.q}</h1></legend>
@@ -137,40 +144,40 @@ const checkup = (n, err) => {
       ${[...q.o, NOT_SURE].map(opt).join("")}
     </fieldset>
     <div class="actions spread"><button class="btn" type="submit">${state.fromReview ? "Save answer" : n === 15 ? "Check my answers" : "Next"}</button>
-    ${n > 1 && !state.fromReview ? `<a class="btn quiet" href="#/checkup/${n - 1}">Back</a>` : ""}
+    ${back && !state.fromReview ? `<a class="btn quiet" href="#/checkup/${back}">Back</a>` : ""}
     <button class="link" type="button" data-act="savelater">Save and finish later</button></div>
   </form>
   <aside class="why"><h2>Why we ask</h2><p>${q.why}</p></aside></div>`;
 };
 const saved = () => `<div class="wrap narrow"><h1>Your answers are saved</h1><p class="lead">Come back any time. Sign in on any device and we’ll take you to the next question.</p><div class="actions"><a class="btn" href="#/home">Go to home</a><a class="btn quiet" href="#/welcome">Sign out</a></div></div>`;
 const review = () => {
-  const missing = state.answers.indexOf(null);
-  const row = (q, i) => {
-    const a = state.answers[i];
-    return `<div><dt>${i + 1}. ${q.q}</dt><dd>${a === null ? '<span class="muted">Not answered yet</span>' : [].concat(a).includes(NOT_SURE) ? "<mark>Not sure</mark>" : esc([].concat(a).join("; "))}</dd><dd class="chg"><a href="#/checkup/${i + 1}" data-act="fromreview">${a === null ? "Answer" : "Change"}<span class="vh"> question ${i + 1}</span></a></dd></div>`;
+  const missing = firstOpen();
+  const row = n => {
+    const q = QUESTIONS[n - 1], a = state.answers[n - 1];
+    return `<div><dt>${shown(n)}. ${q.q}</dt><dd>${a === null ? '<span class="muted">Not answered yet</span>' : [].concat(a).includes(NOT_SURE) ? "<mark>Not sure</mark>" : esc([].concat(a).join("; "))}</dd><dd class="chg"><a href="#/checkup/${n}" data-act="fromreview">${a === null ? "Answer" : "Change"}<span class="vh"> question ${shown(n)}</span></a></dd></div>`;
   };
   return `<div class="wrap"><h1>Check your answers</h1>
   <p class="lead">Change anything that looks wrong. “Not sure” is marked in yellow. You can come back to those later.</p>
-  <div class="sheet answers">${[...new Set(QUESTIONS.map(q => q.s))].map(s => `<h2>${s}</h2><dl>${QUESTIONS.map((q, i) => (q.s === s ? row(q, i) : "")).join("")}</dl>`).join("")}</div>
-  <div class="actions">${missing < 0 ? '<a class="btn" href="#/results/working">Work out my risks</a>' : `<a class="btn" href="#/checkup/${missing + 1}">Go to question ${missing + 1}</a>`}</div></div>`;
+  <div class="sheet answers">${[...new Set(QUESTIONS.map(q => q.s))].map(s => `<h2>${s}</h2><dl>${asked().filter(n => QUESTIONS[n - 1].s === s).map(row).join("")}</dl>`).join("")}</div>
+  <div class="actions">${!missing ? '<a class="btn" href="#/results/working">Work out my risks</a>' : `<a class="btn" href="#/checkup/${missing}">Go to question ${shown(missing)}</a>`}</div></div>`;
 };
 
 /* Results: laid out like an inspection sheet, highest level first. */
-const askLink = (n, t) => `<a href="#/checkup/${n}" data-act="fromreview">${t}</a>`;
+const askLink = (n, verb) => (isAsked(n) ? `<a href="#/checkup/${n}" data-act="fromreview">${verb} question ${shown(n)}</a>` : "");
 const riskRow = (r, i) => `<li class="risk">
   <span class="num" aria-hidden="true">${i + 1}</span>
   <div class="what"><h2>${r.name}</h2><p>${r.why}</p></div>
   <div class="lv">${level(r.level)}</div>
-  ${r.open ? `<p class="open"><mark>${r.open[1]}</mark> ${askLink(r.open[0], `Answer question ${r.open[0]}`)}</p>` : ""}
+  ${r.open ? `<p class="open"><mark>${r.open[1]}</mark> ${askLink(r.open[0], "Answer")}</p>` : ""}
   <details><summary>Why it’s ${r.level.toLowerCase()}<span class="vh">: ${r.name}</span></summary>
     <h3>Answers behind this</h3>
-    <ul class="from">${r.from.map(([n, t]) => `<li>${t} ${askLink(n, `Change question ${n}`)}</li>`).join("")}</ul>
+    <ul class="from">${r.from.map(([n, t]) => `<li>${t} ${askLink(n, "Change")}</li>`).join("")}</ul>
     <dl class="kv"><div><dt>How likely it is</dt><dd>${r.likely}</dd></div><div><dt>How much harm it would do</dt><dd>${r.harm}</dd></div></dl>
   </details></li>`;
 const results = kind => {
   if (kind === "working") return `<div class="wrap narrow"><h1>Working out your risks</h1><div role="status"><p class="lead">This usually takes less than a minute.</p>${steps([["Reading your answers", "done"], ["Ranking your risks", "now"], ["Finding NIST guidance", "next"], ["Building your plan", "next"]])}</div><p>You can close this page. We’ll keep going, and your results will be on the home page.</p><p><a href="#/results">Skip the wait (prototype only)</a></p></div>`;
   if (kind === "error") return `<div class="wrap narrow"><h1>Your risks</h1>${notice("bad", "We couldn’t finish your results", "Something went wrong on our side. Your answers are safe, and you don’t need to enter them again.", '<a class="btn" href="#/results/working">Try again</a><a class="btn quiet" href="#/checkup/review">See my answers</a>')}</div>`;
-  if (kind === "empty") return `<div class="wrap narrow"><h1>Your risks</h1>${notice("plain", "Nothing to show yet", `Your risks appear here after you finish the check-up. Questions left: ${15 - answered()}.`, carryOn())}</div>`;
+  if (kind === "empty") return `<div class="wrap narrow"><h1>Your risks</h1>${notice("plain", "Nothing to show yet", `Your risks appear here after you finish the check-up. Questions left: ${total() - answered()}.`, carryOn())}</div>`;
   return `<div class="wrap">
   <h1>Your biggest risk is paying a fake invoice</h1>
   <p class="lead">Here are your top five, most serious first. A simple phone call rule takes care of much of the first one.</p>
@@ -188,36 +195,37 @@ const stepRow = s => `<li class="step${state.done.has(s.id) ? " is-done" : ""}">
   <input type="checkbox" id="d-${s.id}" data-step="${s.id}" ${state.done.has(s.id) ? "checked" : ""}>
   <div class="what"><h3><label for="d-${s.id}"><span class="vh">Mark done: </span>${s.name}</label></h3>
   <p class="muted">Helps with: ${s.risk}</p>
-  <details><summary>How to do it<span class="vh">: ${s.name}</span></summary><ol>${s.how.map(h => `<li>${h}</li>`).join("")}</ol><p class="muted">Related NIST control: ${s.nist} (SP 800-53)</p><p><a href="#/chat/new">Ask a question about this step</a></p></details></div>
+  <details><summary>How to do it<span class="vh">: ${s.name}</span></summary><ol>${s.how.map(h => `<li>${h}</li>`).join("")}</ol><p class="muted">Related NIST ${s.nist.length > 1 ? "controls" : "control"}: ${s.nist.map(([id, t]) => `${id} ${t}`).join("; ")} (SP 800-53)</p><p><a href="#/chat/new">Ask a question about this step</a></p></details></div>
   <dl class="facts"><div><dt>Lowers risk</dt><dd>${{ High: "A lot", Medium: "Some", Low: "A little" }[s.help]}</dd></div><div><dt>Effort</dt><dd>${s.effort}</dd></div><div><dt>Who</dt><dd>${s.who}</dd></div><div><dt>Cost</dt><dd>${s.cost}</dd></div></dl></li>`;
-const doneText = () => `${state.done.size} of ${STEPS.length} steps done`;
+const doneText = () => { const all = planSteps(); return `${all.filter(s => state.done.has(s.id)).length} of ${all.length} steps done`; };
 const plan = kind => kind === "empty" ? `<div class="wrap narrow"><h1>Your plan</h1>${notice("plain", "Your plan starts with the check-up", "Finish the questions and we’ll list what to do first, how long it takes and who can do it.", carryOn())}</div>` : `
 <div class="wrap"><h1>Your plan, starting with the quick wins</h1>
-  <p class="lead">Steps that lower your risk most for the least effort come first. Tick each one off as you finish it.</p>
+  <p class="lead">Steps for your highest risks come first, then the ones that help most for the least effort. Tick each one off as you finish it.</p>
   <p id="count" role="status"><strong>${doneText()}</strong></p>
-  ${[...new Set(STEPS.map(s => s.when))].map(w => `<section class="when"><h2>${w}</h2><ol class="sheet steps">${STEPS.filter(s => s.when === w).map(stepRow).join("")}</ol></section>`).join("")}
+  ${Object.keys(PLAN.team).map(w => `<section class="when"><h2>${w}</h2><ol class="sheet steps">${planSteps().filter(s => s.when === w).map(stepRow).join("")}</ol></section>`).join("")}
   <p class="note">Cost is a rough guide: free, low, medium or high next to the other steps. Get a quote before you buy anything.</p>
   <div class="actions"><a class="btn" href="#/report">Make a report to share</a></div></div>`;
 
 const AUD = { client: ["A client or partner", "Shows only what’s fully in place. Leaves out your risks and gaps."], insurer: ["An insurer", "Adds your main risks. Your insurer will still have their own form."], me: ["Just for me", "Everything, including what you weren’t sure about."] };
 /* The client version must never reveal a gap by accident: full items and finished steps only. */
 const paper = () => {
-  const aud = state.audience, client = aud === "client", isDone = id => state.done.has(id);
+  const all = planSteps(), aud = state.audience, client = aud === "client", isDone = id => state.done.has(id);
   const tr = (a, b, c) => `<tr><th scope="row">${a}</th>${b ? `<td>${b}</td>` : ""}<td>${c}</td></tr>`;
   const table = (title, heads, rows) => `<h3>${title}</h3><div class="scroll" tabindex="0" role="region" aria-label="${title}"><table><thead><tr>${heads.map(h => `<th scope="col">${h}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`;
-  const ctl = s => s.nist.split(" ")[0];
+  const ids = c => c.split(", ").map(id => `<span class="id">${id}</span>`).join(", ");
+  const ctl = s => s.nist.map(([id]) => id).join(", ");
   const partial = IN_PLACE.filter(x => x.step && !isDone(x.step));
-  const full = [...IN_PLACE.filter(x => !x.step).map(x => [x.t, x.c]), ...STEPS.filter(s => isDone(s.id)).map(s => [s.inPlace, ctl(s)])];
+  const full = [...IN_PLACE.filter(x => !x.step).map(x => [x.t, x.c]), ...all.filter(s => isDone(s.id)).map(s => [s.inPlace, ctl(s)])];
   const inPlace = client ? full : IN_PLACE.map(x => [x.t, x.c]);
-  const planned = client ? STEPS.filter(s => !isDone(s.id)) : STEPS;
+  const planned = client ? all.filter(s => !isDone(s.id)) : all;
   const showPlanned = !client || (state.planned && planned.length);
   $("#paper").innerHTML = `<header><h2>Security summary</h2><p><strong>${esc(BUSINESS.name)}</strong><br>${BUSINESS.date}</p></header>
   <p class="sample">Sample report</p>
-  <p>Fernhollow has 12 people. The owner answered a 15-question security check-up on ${BUSINESS.date}. ${client ? `This page lists safeguards that are fully in place${showPlanned ? ", and steps that are planned but not done yet" : ""}. It isn’t a full assessment of the business’s security.` : "This page sums up what’s in place and what’s planned."}</p>
-  ${table("In place now", ["Safeguard", "Related NIST control"], inPlace.map(([t, c]) => tr(t, "", c)).join(""))}
+  <p>The owner of ${BUSINESS.short} answered a ${total()}-question security check-up on ${BUSINESS.date}. ${client ? `This page lists safeguards that are fully in place${showPlanned ? ", and steps that are planned but not done yet" : ""}. It isn’t a full assessment of the business’s security.` : "This page sums up what’s in place and what’s planned."}</p>
+  ${table("In place now", ["Safeguard", "Related NIST control"], inPlace.map(([t, c]) => tr(t, "", ids(c))).join(""))}
   ${client ? "" : table("Main risks", ["Risk", "Level"], RISKS.map(r => tr(r.name, "", r.level)).join(""))}
   ${aud === "me" ? `<h3>Still to find out</h3><ul>${RISKS.filter(r => r.open).map(r => `<li>${QUESTIONS[r.open[0] - 1].q}</li>`).join("")}</ul>` : ""}
-  ${showPlanned ? table(client ? "Planned, not done yet" : "Planned", ["Step", "When", "Related NIST control"], planned.map(s => tr(s.name, isDone(s.id) ? "Done" : s.when, ctl(s))).join("")) : ""}
+  ${showPlanned ? table(client ? "Planned, not done yet" : "Planned", ["Step", "When", "Related NIST control"], planned.map(s => tr(s.name, isDone(s.id) ? "Done" : s.when, ids(ctl(s)))).join("")) : ""}
   <p class="fine">Based on the owner’s own answers. Nobody has checked them independently. This is not a certificate, an audit or proof of compliance. ${client ? "" : "Risk levels are a judgment based on those answers. "}Control names refer to NIST SP 800-53 Rev. 5. NIST has not reviewed or endorsed this report.</p>`;
   $("#clientbox").hidden = !client;
   $("#leftout").innerHTML = partial.length ? `<p><strong>Left out of this version: ${partial.length} partly done ${partial.length === 1 ? "item" : "items"}.</strong> They would show your client where the gaps are.</p><ul>${partial.map(x => `<li>${x.t}</li>`).join("")}</ul><p>Finish the matching steps in <a href="#/plan">your plan</a> and they’ll be added.</p>` : "<p>Nothing was left out as partly done.</p>";
@@ -232,12 +240,13 @@ const report = kind => kind === "error" ? `<div class="wrap narrow"><h1>Your rep
   <section class="paper sheet" id="paper" aria-label="Report preview"></section></div>`;
 
 /* Chat */
-const source = s => `<li><details><summary>${s.t}</summary><p>${s.x}</p>${s.p ? `<p>${s.p}</p>` : ""}</details></li>`;
+const source = s => `<li><details><summary>${s.t.replace(/{(\d+)}/, (_, n) => shown(+n))}</summary><p>${s.x}</p>${s.p ? `<p>${s.p}</p>` : ""}</details></li>`;
 const turn = t => `<div class="you"><h2 class="vh">You asked</h2><p>${esc(t.q)}</p></div><div class="reply"><h2 class="vh">Answer</h2>${t.a.map(p => `<p>${p}</p>`).join("")}${t.src ? `<h3>Where this comes from</h3><ul class="src">${t.src.map(source).join("")}</ul>` : ""}</div>`;
 const working = `<div class="reply" id="wait"><div role="status"><p><strong>Working on your answer</strong></p>${steps([["Looking at your check-up", "done"], ["Finding NIST guidance", "now"], ["Writing the answer", "next"]])}<p class="muted">Longer questions can take up to a minute.</p></div><button class="btn quiet" type="button" data-act="stop">Stop</button></div>`;
 const chat = kind => {
-  const c = CHATS.find(x => x.id === kind) || (["new", "working", "error"].includes(kind) ? null : CHATS[0]);
-  const past = `<h2>Past chats</h2><ul>${CHATS.map(x => `<li><a href="#/chat/${x.id}" ${c === x ? 'aria-current="page"' : ""}>${x.title}<small>${x.when}</small></a></li>`).join("")}</ul>`;
+  const chats = CHATS.filter(x => !(x.teamOnly && state.solo));
+  const c = chats.find(x => x.id === kind) || (["new", "working", "error"].includes(kind) ? null : chats[0]);
+  const past = `<h2>Past chats</h2><ul>${chats.map(x => `<li><a href="#/chat/${x.id}" ${c === x ? 'aria-current="page"' : ""}>${x.title}<small>${x.when}</small></a></li>`).join("")}</ul>`;
   let body = c ? c.turns.map(turn).join("") : "";
   if (kind === "new") body = `<div class="empty"><p>Ask in your own words. I can see your check-up answers and your plan. I can also do the math if you give me the numbers, for example to see if a tool is worth its price.</p><ul class="suggest">${["What should I do first this week?", "How do I choose a backup service?", "What do I say to my team about fake emails?"].map(q => `<li><button type="button" class="btn quiet" data-ask="${q}">${q}</button></li>`).join("")}</ul></div>`;
   if (kind === "working") body = `<div class="you"><p>Can you compare two backup services for a business like mine?</p></div>${working}`;
@@ -266,7 +275,7 @@ const aiBox = kind => {
 };
 const settings = kind => `<div class="wrap narrow"><h1>Settings</h1>
   <section class="sheet pad"><h2>Your account</h2><dl class="kv"><div><dt>Name</dt><dd>${BUSINESS.owner}</dd></div><div><dt>Email</dt><dd>${BUSINESS.email}</dd></div><div><dt>Second sign-in step</dt><dd>On</dd></div></dl><p><a href="#/signin">Change password or sign-in details</a> <span class="muted">Opens the secure sign-in page</span></p><p><a href="#/welcome">Sign out</a></p></section>
-  <section class="sheet pad"><h2>Your business</h2><dl class="kv"><div><dt>Name</dt><dd>${esc(BUSINESS.name)}</dd></div><div><dt>People</dt><dd>12</dd></div><div><dt>Computers, phones and tablets</dt><dd>18</dd></div></dl><p><a href="#/setup">Change business facts</a></p></section>
+  <section class="sheet pad"><h2>Your business</h2><dl class="kv"><div><dt>Name</dt><dd>${esc(BUSINESS.name)}</dd></div><div><dt>People</dt><dd>${people()}</dd></div></dl><p><a href="#/setup">Change business facts</a></p></section>
   <section class="sheet pad"><h2>Advanced</h2><details ${kind ? "open" : ""}><summary>Use your own AI</summary><p><strong>Most owners never need this.</strong> The built-in AI is already set up. This is for businesses that must use an AI service they pay for themselves.</p>${aiBox(kind)}</details></section></div>`;
 
 /* ---------- routes ---------- */
@@ -283,14 +292,14 @@ const tabIcon = { home: "home", results: "risks", plan: "plan", report: "report"
 const SCREENS = {
   welcome, setup, home, results, plan, report, chat, settings,
   signin: k => (k === "start" ? handoff() : k === "create" ? create() : k === "code" ? code() : signin(k)),
-  checkup: k => { if (k === "saved") return saved(); if (k === "review") return review(); const [n, e] = (k || "1").split("-"); return checkup(Math.min(15, Math.max(1, +n || 1)), e); },
+  checkup: k => { if (k === "saved") return saved(); if (k === "review") return review(); const [n, e] = (k || "1").split("-"); const want = Math.min(15, Math.max(1, +n || 1)); return checkup(asked().find(x => x >= want), e); },
 };
 
 function render(first) {
   clearTimeout(state.timer);
   const path = location.hash.replace(/^#\//, "") || "welcome", parts = path.split("/"), name = parts[0], screen = SCREENS[name] ? name : "welcome";
   /* Results, plan and report stay empty until every question has an answer. */
-  const kind = parts[1] || (["results", "plan", "report"].includes(name) && state.answers.includes(null) ? "empty" : undefined);
+  const kind = parts[1] || (["results", "plan", "report"].includes(name) && firstOpen() ? "empty" : undefined);
   const out = screen === "welcome" || screen === "signin";
   $("#main").innerHTML = SCREENS[screen](kind);
   const links = cls => TABS.map(([id, t]) => `<a href="#/${id}" ${screen === id || (id === "home" && ["checkup", "setup"].includes(screen)) ? `aria-current="${screen === id ? "page" : "true"}"` : ""}>${cls ? svg(tabIcon[id]) : ""}${t}</a>`).join("");
@@ -342,19 +351,21 @@ document.addEventListener("change", e => {
   if (t.dataset.step) { state.done[t.checked ? "add" : "delete"](t.dataset.step); t.closest(".step").classList.toggle("is-done", t.checked); $("#count").innerHTML = `<strong>${doneText()}</strong>`; }
   if (t.name === "aud") { state.audience = t.value; paper(); }
   if (t.id === "planned") { state.planned = t.checked; paper(); }
-  /* "Not sure" and the other boxes cancel each other out. */
-  if (t.name === "a" && t.type === "checkbox" && t.checked) $$('#qform input').forEach(i => { if ((t.value === NOT_SURE) !== (i.value === NOT_SURE)) i.checked = false; });
+  /* "Not sure" and "None of these" can't be combined with anything else. */
+  const alone = i => i.value === NOT_SURE || i.value === "None of these";
+  if (t.name === "a" && t.type === "checkbox" && t.checked) $$("#qform input").forEach(i => { if (i !== t && (alone(t) || alone(i))) i.checked = false; });
   if (t.id === "url" || t.id === "key" || t.id === "model") { $("#aimsg").innerHTML = ""; $("[data-act=aiuse]").hidden = true; }
 });
 document.addEventListener("submit", e => {
   const f = e.target; if (f.id === "proto") return; e.preventDefault();
+  if (f.elements.people) state.solo = f.elements.people.value === "Just me";
   if (f.dataset.go) location.hash = f.dataset.go;
   if (f.id === "qform") {
     const n = +f.dataset.n, v = picked(f);
     if (!v) { $("#qerr").textContent = "Pick an answer to go on. “Not sure” is fine."; $("input", f).focus(); return; }
     state.answers[n - 1] = v;
     const back = state.fromReview || n === 15; state.fromReview = false;
-    location.hash = back ? "#/checkup/review" : `#/checkup/${n + 1}`;
+    location.hash = back ? "#/checkup/review" : `#/checkup/${asked().find(x => x > n)}`;
   }
   if (f.id === "aiform") {
     $("#aimsg").innerHTML = '<p class="info box" role="status">Testing the connection…</p>';
