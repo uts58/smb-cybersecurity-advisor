@@ -45,11 +45,3 @@ def test_keys_do_not_show_when_printed(monkeypatch):
     monkeypatch.setenv("LLM_MODEL", "m")
     settings = AgentSettings()
     assert "hunter2" not in repr(settings) + repr(settings.chat_endpoint())
-
-
-def test_each_embedding_model_gets_its_own_collection():
-    default = KBSettings().collection_name("v1")
-    assert default == "cyber_knowledge_nist_qwen_qwen3_embedding_8b_v1"
-    assert KBSettings(embedding_model="other").collection_name("v1") != default
-    assert KBSettings().collection_name("v2") != default
-    assert KBSettings(chroma_collection="mine").collection_name("v1") == "mine"

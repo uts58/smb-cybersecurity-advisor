@@ -6,7 +6,7 @@ Status: **Accepted** by the founder on 2026-12-24. Written 2026-12-24. Build pro
 
 - One PostgreSQL server with two databases: one for Keycloak, one for the app.
 - No dollar figures in the check-up, results, action plan or report.
-- pgvector replaces ChromaDB. The NIST search will live in the app database.
+- pgvector replaces ChromaDB. The NIST search lives in the app database.
 
 ## Summary
 
@@ -79,7 +79,7 @@ flowchart LR
 - **Size limit:** our embedding model, Qwen3 Embedding 8B, gives 4,096 numbers per passage. pgvector [stores up to 16,000](https://github.com/pgvector/pgvector#vector-type), but its [HNSW](https://github.com/pgvector/pgvector#hnsw) and [IVFFlat](https://github.com/pgvector/pgvector#ivfflat) indexes stop at 2,000 for the `vector` type and 4,000 for `halfvec`.
 - **No vector index:** without one, pgvector [searches every passage and gives exact results](https://github.com/pgvector/pgvector#indexing). That is its default, and is fine for our few thousand passages. Revisit this if the collection grows a lot.
 - **Setup:** only a superuser may create the extension, so the init script does it, not a migration.
-- **Until the search moves:** ChromaDB and the MCP server keep working as they do now. The move is its own task.
+- **MCP server's access:** it uses its own login, which has no rights to any table. The passages table alone is open to every login, and PostgreSQL keeps new tables private, so customer tables stay closed without further setup.
 
 *Alternative:* keep ChromaDB. It works, but is a second database to run.
 

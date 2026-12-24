@@ -32,6 +32,24 @@ jobs:
       - name: Run pytest
         run: uv run pytest tests/ -v
 
+      - name: Load the NIST library and start the MCP server with Compose
+        env:
+          EMBEDDING_BASE_URL: http://fake-vendor:8090/v1
+          EMBEDDING_API_KEY: not-a-real-key
+        run: |
+          docker compose build nist-load
+          docker compose run --detach --no-deps --name fake-vendor nist-load python -m tests.fake_vendor 8090
+          docker compose up -d --wait mcp-server || { docker compose logs nist-load mcp-server; exit 1; }
+          docker compose logs nist-load | grep "1186/1186 passages"
+          docker compose up --no-deps nist-load | grep "Nothing was sent"
+          # The documented step for an existing volume can be repeated safely
+          docker compose exec -T -u postgres postgres psql -f /docker-entrypoint-initdb.d/20-mcp-reader.sql
+          docker compose exec -T mcp-server python -c "
+          from mcp_server.config import Settings
+          from mcp_server.database import connect
+          for r in connect(Settings()).retrieve('How often should we back up our data?'):
+              print(r['id'], r['score'])"
+
       - name: Migrate and start the API with Compose
         run: docker compose up -d --wait api
 

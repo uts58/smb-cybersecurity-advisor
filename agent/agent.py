@@ -56,9 +56,9 @@ class MCPAgent:
             tools = await client.get_tools()
         except Exception as e:
             raise ConnectionError(
-                f"Could not reach the MCP server at {s.mcp_server_url}. On its first "
-                "start it loads the knowledge base before accepting connections; "
-                "check its log, then try again."
+                f"Could not reach the MCP server at {s.mcp_server_url}. It starts only "
+                "once the NIST library is loaded; check the nist-load and mcp-server "
+                "logs, then try again."
             ) from e
         self._graph = create_agent(build_chat_model(self._chat), tools)
 

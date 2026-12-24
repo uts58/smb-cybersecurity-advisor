@@ -1,0 +1,26 @@
+from pydantic import Field, SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from vendor import Endpoint, make_endpoint
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env", env_file_encoding="utf-8", env_ignore_empty=True, extra="ignore"
+    )
+
+    # No default vendor: the URL and key must be set.
+    embedding_base_url: str = ""
+    embedding_api_key: SecretStr = SecretStr("")
+    embedding_model: str = "Qwen/Qwen3-Embedding-8B"
+    embedding_batch_size: int = Field(default=32, ge=1)
+    kb_path: str = "data/knowledge_base.jsonl"
+
+    def embedding_endpoint(self) -> Endpoint:
+        """The install-wide embedding vendor, from the ``EMBEDDING_*`` settings."""
+        return make_endpoint(
+            "EMBEDDING",
+            self.embedding_base_url,
+            self.embedding_api_key.get_secret_value(),
+            self.embedding_model,
+        )

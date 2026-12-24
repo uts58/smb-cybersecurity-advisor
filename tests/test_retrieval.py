@@ -1,57 +1,51 @@
+import json
+from pathlib import Path
+
+import numpy as np
 import pytest
-from unittest.mock import MagicMock
-import sys
-import os
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
+from nist_search.config import Settings
+from nist_search.load import load
+from nist_search.passages import load_passages
+from nist_search.search import open_knowledge_base
+from tests.fake_vendor import word_vector
 
-from mcp_server.knowledge_base import KnowledgeBase
-
-
-# ── KnowledgeBase.retrieve ─────────────────────────────────────────────────────
-
-def make_kb(ids, documents, metadatas, distances=None):
-    """Return a KnowledgeBase backed by mock collection and embedding function."""
-    mock_emb = MagicMock()
-    mock_emb.embed_query.return_value = [0.1, 0.2, 0.3]
-    mock_col = MagicMock()
-    mock_col.query.return_value = {
-        "ids": [ids],
-        "documents": [documents],
-        "metadatas": [metadatas],
-        "distances": [distances] if distances else None,
-    }
-    return KnowledgeBase(collection=mock_col, emb=mock_emb)
+DATA = Path(__file__).resolve().parents[1] / "data"
 
 
-def test_retrieve_returns_correct_shape():
-    kb = make_kb(
-        ids=["id_0", "id_1"],
-        documents=["doc A", "doc B"],
-        metadatas=[{"source": "NIST CSF 2.0"}, {"source": "NIST SP 800-53"}],
-        distances=[0.1, 0.3],
+def test_search_matches_an_exact_calculation(vendor, library):
+    """All 1,186 passages at the real vector length, against plain NumPy."""
+    vendor.embed = word_vector
+    settings = Settings(
+        embedding_base_url=vendor.base_url,
+        embedding_api_key="k",
+        embedding_model="words",
+        embedding_batch_size=128,
+        kb_path=str(DATA / "knowledge_base.jsonl"),
     )
-    results = kb.retrieve("firewall", top_k=2)
-    assert len(results) == 2
-    assert results[0]["text"] == "doc A"
-    assert results[0]["source"] == "NIST CSF 2.0"
-    assert results[0]["score"] == pytest.approx(0.1)
+    load(settings, library.app)
+    kb = open_knowledge_base(settings, library.reader)
+    passages = load_passages(settings.kb_path)
 
+    questions = (DATA / "eval_dataset_v2.jsonl").read_text(encoding="utf-8").splitlines()
+    queries = [json.loads(q)["question"] for q in questions]
+    queries += [p["name"] for p in passages if p.get("name")][::8]
+    assert len(queries) > 180
 
-def test_retrieve_score_defaults_to_zero_when_no_distances():
-    kb = make_kb(
-        ids=["id_0"],
-        documents=["doc A"],
-        metadatas=[{"source": "NIST"}],
-        distances=None,
-    )
-    results = kb.retrieve("test", top_k=1)
-    assert results[0]["score"] == 0.0
+    stored = np.array([word_vector(p["text"]) for p in passages])
+    stored /= np.linalg.norm(stored, axis=1, keepdims=True)
+    for query in queries:
+        vector = np.array(word_vector(query))
+        distances = 1 - stored @ (vector / np.linalg.norm(vector))
+        best = np.argsort(distances)[:5]
+        results = kb.retrieve(query)
+        assert [r["id"] for r in results] == [passages[i]["id"] for i in best], query
+        assert [r["score"] for r in results] == pytest.approx(distances[best], abs=1e-5)
 
-
-def test_retrieve_passes_top_k():
-    kb = make_kb(["id_0"], ["doc"], [{}], [0.0])
-    kb.retrieve("query", top_k=7)
-    kb.collection.query.assert_called_once_with(
-        query_embeddings=[[0.1, 0.2, 0.3]], n_results=7
-    )
+    # Each result has the passage's own fields, without empty ones, plus the score.
+    by_id = {p["id"]: p for p in passages}
+    everything = kb.retrieve(queries[0], top_k=2000)
+    assert len(everything) == len(passages)
+    for result in everything:
+        assert isinstance(result.pop("score"), float)
+        assert result == by_id[result["id"]]
