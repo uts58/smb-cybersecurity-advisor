@@ -73,15 +73,24 @@ def test_calc_payback_period_zero_savings():
     assert float(calc_payback_period(100_000, 0)) == float("inf")
 
 
-def test_calc_it_risk_score_clamped_high():
-    # Max possible: 1*1*1*(1-0)*20 = 20 → clamped to 100
-    assert float(calc_it_risk_score(1, 1, 1, 0)) == pytest.approx(20.0)
+def test_calc_it_risk_score_worst_case():
+    assert float(calc_it_risk_score(1, 1, 1, 0)) == pytest.approx(100.0)
 
 
 def test_calc_it_risk_score_with_safeguard():
-    # 0.8 * 0.7 * 0.9 * (1-0.5) * 20 = 0.252 * 10 = 5.04
-    assert float(calc_it_risk_score(0.8, 0.7, 0.9, 0.5)) == pytest.approx(5.04)
+    # 0.8 * 0.7 * 0.9 * (1-0.5) * 100 = 25.2
+    assert float(calc_it_risk_score(0.8, 0.7, 0.9, 0.5)) == pytest.approx(25.2)
+
+
+def test_calc_it_risk_score_best_case():
+    assert float(calc_it_risk_score(0, 0, 0, 1)) == 0.0
+
+
+def test_calc_it_risk_score_clamped_high():
+    # Out-of-range input: 2*1*1*(1-0)*100 = 200, clamped to 100
+    assert float(calc_it_risk_score(2, 1, 1, 0)) == 100.0
 
 
 def test_calc_it_risk_score_clamped_low():
-    assert float(calc_it_risk_score(0, 0, 0, 1)) == 0.0
+    # Out-of-range input: safeguard above 1 gives a negative raw score, clamped to 0
+    assert float(calc_it_risk_score(1, 1, 1, 2)) == 0.0
