@@ -17,7 +17,15 @@ from vendor import ConfigError, make_endpoint
 def mcp_server(vendor, chroma, tmp_path, monkeypatch):
     """The real MCP server on a free port, with embeddings from the fake vendor."""
     kb = tmp_path / "kb.jsonl"
-    kb.write_text(json.dumps({"text": "Use MFA (IA-2).", "source": "NIST"}), encoding="utf-8")
+    passage = {
+        "id": "sp800-53r5/IA-2",
+        "framework": "NIST SP 800-53 Rev 5",
+        "kind": "control",
+        "control_id": "IA-2",
+        "name": "Identification and Authentication (Organizational Users)",
+        "text": "Uniquely identify and authenticate users.",
+    }
+    kb.write_text(json.dumps(passage), encoding="utf-8")
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
@@ -70,7 +78,14 @@ def test_tool_call_end_to_end(vendor, mcp_server):
     assert embedding["key"] == "embedding-key"
     tool_message = second["body"]["messages"][-1]
     assert tool_message["role"] == "tool" and tool_message["tool_call_id"] == "call_1"
-    assert "Use MFA (IA-2)." in json.dumps(tool_message["content"])
+    # The model is told to cite sources and is given the ID and name to cite.
+    assert "cite_as" in first["body"]["messages"][0]["content"]
+    content = json.dumps(tool_message["content"])
+    assert "Uniquely identify and authenticate users." in content
+    assert (
+        "NIST SP 800-53 Rev 5 IA-2: Identification and Authentication (Organizational Users)"
+        in content
+    )
 
 
 def test_chat_vendor_comes_from_settings(vendor, mcp_server, monkeypatch):

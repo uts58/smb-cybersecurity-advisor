@@ -18,7 +18,7 @@ class Settings(BaseSettings):
     embedding_batch_size: int = Field(default=32, ge=1)
     chroma_host: str = "localhost"
     chroma_port: int = 8000
-    # Empty: named after the embedding model, see collection_name.
+    # Empty: named after the embedding model and the content, see collection_name.
     chroma_collection: str = ""
     mcp_port: int = 8001
     kb_path: str = "data/knowledge_base.jsonl"
@@ -32,11 +32,11 @@ class Settings(BaseSettings):
             self.embedding_model,
         )
 
-    @property
-    def collection_name(self) -> str:
-        """Each embedding model gets its own collection: vectors from different
-        models cannot be compared."""
+    def collection_name(self, content_version: str) -> str:
+        """Each embedding model gets its own collection, because vectors from different
+        models cannot be compared. So does each version of the passages, so that an
+        upgrade never serves old ones."""
         if self.chroma_collection:
             return self.chroma_collection
         slug = re.sub(r"[^a-z0-9]+", "_", self.embedding_model.lower()).strip("_")
-        return f"cyber_knowledge_nist_{slug}"
+        return f"cyber_knowledge_nist_{slug}_{content_version}"
