@@ -8,8 +8,8 @@ dependencies = [
     "chromadb>=1.5.9",
     "openai>=1.109.1",
     "langchain>=1.3.1",
-    "langchain-groq>=1.1.2",
     "langchain-mcp-adapters>=0.2.2",
+    "langchain-openai>=1.2.2",
     "langgraph>=1.2.1",
     "mcp>=1.27.1",
     "uvicorn>=0.47.0",
@@ -26,6 +26,5 @@ eval = [
     # Pinned exact — ragas.metrics.collections API is unstable across minor versions.
     "ragas==0.4.3",
     "datasets>=3.0.0",
-    "langchain-openai>=0.2.0",
     "pyyaml>=6.0",
 ]

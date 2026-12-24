@@ -5,14 +5,13 @@ Uses the modern ``ragas.metrics.collections`` per-row ``.ascore()`` pattern.
 Writes per-row results incrementally so a rate-limit interruption is
 resumable: rows whose ``id`` is already in the results file are skipped.
 
-Requires: ChromaDB + the TEI endpoint named in the config, ``GROQ_API_KEY``,
-and (if ``judge.provider == openai``) ``OPENAI_API_KEY``.
+Requires: ChromaDB, the same ``LLM_*`` and ``EMBEDDING_*`` settings as the app,
+and a key for the judge's vendor (``JUDGE_API_KEY``, see ``judge_endpoint``).
 """
 
 import argparse
 import asyncio
 import json
-import os
 import sys
 from pathlib import Path
 
@@ -24,9 +23,9 @@ if hasattr(sys.stdout, "reconfigure"):
 
 import pandas as pd
 import yaml
-from langchain_groq import ChatGroq
 from openai import AsyncOpenAI
-from ragas.embeddings import OpenAIEmbeddings as RagasOpenAIEmbeddings
+from pydantic import SecretStr
+from ragas.embeddings.base import BaseRagasEmbedding
 from ragas.llms import llm_factory
 from ragas.metrics.collections import AnswerRelevancy, ContextRecall, Faithfulness
 
@@ -34,12 +33,32 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 import prompts  # noqa: E402
-from agent.config import Settings as AgentSettings  # noqa: E402
+from agent.agent import build_chat_model  # noqa: E402
+from agent.config import Settings as AgentSettings, is_groq  # noqa: E402
 from mcp_server.config import Settings as KBSettings  # noqa: E402
-from mcp_server.knowledge_base import init_knowledge_base  # noqa: E402
+from mcp_server.embedding import EmbeddingClient  # noqa: E402
+from mcp_server.knowledge_base import KnowledgeBaseError, init_knowledge_base  # noqa: E402
+from vendor import ConfigError, Endpoint, make_endpoint  # noqa: E402
 
-GROQ_OPENAI_BASE = "https://api.groq.com/openai/v1"
-OPENAI_BASE = "https://api.openai.com/v1"
+
+class EvalSettings(AgentSettings):
+    """The app's chat settings, plus the key for the judge's vendor."""
+
+    judge_api_key: SecretStr = SecretStr("")
+
+
+class RelevancyEmbeddings(BaseRagasEmbedding):
+    """Lets RAGAS compare questions using the app's own embedding client."""
+
+    def __init__(self, emb: EmbeddingClient):
+        super().__init__()
+        self._emb = emb
+
+    def embed_text(self, text: str, **kwargs) -> list[float]:
+        return self._emb.embed_documents([text])[0]
+
+    async def aembed_text(self, text: str, **kwargs) -> list[float]:
+        return await asyncio.to_thread(self.embed_text, text)
 
 
 def load_config(path: Path) -> dict:
@@ -60,14 +79,21 @@ def load_eval_set(path: Path) -> list[dict]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
-def load_done_ids(results_path: Path) -> set[str]:
+def load_done_ids(results_path: Path, models: dict[str, str]) -> set[str]:
+    """IDs already scored. Exits if they were scored with different models."""
     if not results_path.exists():
         return set()
     try:
         data = json.loads(results_path.read_text(encoding="utf-8"))
-        return {row["id"] for row in data if "id" in row}
+        done = {row["id"] for row in data if "id" in row}
     except (json.JSONDecodeError, KeyError, TypeError):
         return set()
+    if any(row.get("models") != models for row in data):
+        sys.exit(
+            f"{results_path} holds rows from other models than {models}. "
+            "Set a new results_path in the config."
+        )
+    return done
 
 
 def append_row(results_path: Path, row: dict) -> None:
@@ -82,55 +108,47 @@ def append_row(results_path: Path, row: dict) -> None:
     results_path.write_text(json.dumps(existing, indent=2), encoding="utf-8")
 
 
-def build_kb(cfg: dict):
-    emb_cfg = cfg["embedding"]
-    kb_s = KBSettings(
-        tei_url=emb_cfg["tei_base_url"],
-        tei_model=emb_cfg["tei_model"],
-        chroma_collection=emb_cfg["chroma_collection"],
-    )
-    return init_knowledge_base(kb_s)
+def kb_settings(cfg: dict) -> KBSettings:
+    """The app's embedding settings, with any overrides from the config."""
+    emb_cfg = cfg.get("embedding") or {}
+    overrides = {
+        "embedding_model": emb_cfg.get("model"),
+        "chroma_collection": emb_cfg.get("chroma_collection"),
+    }
+    return KBSettings(**{k: v for k, v in overrides.items() if v})
 
 
-def build_gen_llm(cfg: dict, agent_s: AgentSettings) -> ChatGroq:
-    llm_cfg = cfg["llm"]
-    if llm_cfg["provider"] != "groq":
-        raise NotImplementedError(
-            f"Generator provider {llm_cfg['provider']!r} not yet supported"
-        )
-    return ChatGroq(
-        model=llm_cfg["model"],
-        temperature=llm_cfg.get("temperature", 0.1),
-        groq_api_key=agent_s.groq_api_key,
-    )
+def answer_endpoint(cfg: dict, s: EvalSettings) -> Endpoint:
+    """The app's chat vendor, with a different model if the config names one."""
+    model = (cfg.get("llm") or {}).get("model")
+    return (s.model_copy(update={"llm_model": model}) if model else s).chat_endpoint()
 
 
-def build_judge_llm(cfg: dict, agent_s: AgentSettings):
+def judge_endpoint(cfg: dict, s: EvalSettings) -> Endpoint:
+    """The judge named in the config.
+
+    Without ``JUDGE_API_KEY``, uses the chat key if the judge is at the same
+    vendor, or ``GROQ_API_KEY`` if the judge is at Groq.
+    """
     j = cfg["judge"]
-    # max_tokens default in ragas is 1024 — too small for reasoning judges
-    # (gpt-oss-*, o-series), which spend ~1000-2000 tokens on chain-of-thought
-    # before emitting the structured output. Bump to 8192 across the board.
-    max_tokens = j.get("max_tokens", 8192)
-    if j["provider"] == "groq":
-        client = AsyncOpenAI(api_key=agent_s.groq_api_key, base_url=GROQ_OPENAI_BASE)
-        return llm_factory(
-            model=j["model"], provider="openai", client=client, max_tokens=max_tokens
-        )
-    if j["provider"] == "openai":
-        api_key = os.environ.get("OPENAI_API_KEY")
-        if not api_key:
-            sys.exit("OPENAI_API_KEY required for judge.provider=openai")
-        client = AsyncOpenAI(api_key=api_key, base_url=OPENAI_BASE)
-        return llm_factory(
-            model=j["model"], provider="openai", client=client, max_tokens=max_tokens
-        )
-    raise ValueError(f"Unknown judge provider: {j['provider']!r}")
+    base_url = j["base_url"].rstrip("/")
+    key = s.judge_api_key.get_secret_value()
+    if not key and base_url == s.llm_base_url.strip().rstrip("/"):
+        key = s.llm_api_key.get_secret_value()
+    if not key and is_groq(base_url):
+        key = s.groq_api_key.get_secret_value()
+    return make_endpoint("JUDGE", base_url, key, j["model"])
 
 
-def build_embeddings(cfg: dict):
-    emb_cfg = cfg["embedding"]
-    client = AsyncOpenAI(api_key="not-needed", base_url=f"{emb_cfg['tei_base_url']}/v1")
-    return RagasOpenAIEmbeddings(client=client, model=emb_cfg["tei_model"])
+def build_judge_llm(cfg: dict, judge: Endpoint):
+    j = cfg["judge"]
+    client = AsyncOpenAI(api_key=judge.api_key.get_secret_value(), base_url=judge.base_url)
+    # max_tokens default in ragas is 1024 — too small for reasoning judges, which
+    # can spend 1000-2000 tokens on reasoning before the structured output.
+    kwargs = {"max_tokens": j.get("max_tokens", 8192)}
+    if j.get("extra_body"):
+        kwargs["extra_body"] = j["extra_body"]
+    return llm_factory(model=judge.model, provider="openai", client=client, **kwargs)
 
 
 async def score_one(row, kb, gen_llm, rag_prompt, faith, recall, relevancy, top_k):
@@ -172,24 +190,36 @@ async def run_eval(cfg_path: Path, *, dry_run: bool = False) -> None:
         print(json.dumps(cfg, indent=2, default=str))
         return
 
-    agent_s = AgentSettings()
-    if not agent_s.groq_api_key:
-        sys.exit("GROQ_API_KEY is required")
+    settings = EvalSettings()
+    kb_s = kb_settings(cfg)
+    try:
+        answerer = answer_endpoint(cfg, settings)
+        judge = judge_endpoint(cfg, settings)
+        embedder = kb_s.embedding_endpoint()
+    except ConfigError as e:
+        sys.exit(str(e))
+    if judge.model.lower() == answerer.model.lower():
+        sys.exit(f"The judge and the answerer are both {judge.model!r}; pick another judge.")
 
-    version = cfg.get("prompt_version", agent_s.prompt_version)
+    models = {"answer": answerer.model, "judge": judge.model, "embedding": embedder.model}
+    version = cfg.get("prompt_version", settings.prompt_version)
     rag_prompt = prompts.eval_rag(version)
     results_path = (ROOT / cfg["results_path"]).resolve()
+    done = load_done_ids(results_path, models)
 
     print(f"Run name      : {cfg.get('run_name', cfg_path.stem)}")
-    print(f"Embedding     : {cfg['embedding']['name']}")
-    print(f"Generator LLM : {cfg['llm']['model']} ({cfg['llm']['provider']})")
-    print(f"Judge LLM     : {cfg['judge']['model']} ({cfg['judge']['provider']})")
-    print(f"Results path  : {results_path.relative_to(ROOT)}")
+    print(f"Embedding     : {embedder.model} ({embedder.base_url})")
+    print(f"Answer LLM    : {answerer.model} ({answerer.base_url})")
+    print(f"Judge LLM     : {judge.model} ({judge.base_url})")
+    print(f"Results path  : {results_path}")
 
-    kb = build_kb(cfg)
-    gen_llm = build_gen_llm(cfg, agent_s)
-    judge_llm = build_judge_llm(cfg, agent_s)
-    embeddings = build_embeddings(cfg)
+    try:
+        kb = init_knowledge_base(kb_s)
+    except (KnowledgeBaseError, ConnectionError) as e:
+        sys.exit(str(e))
+    gen_llm = build_chat_model(answerer, (cfg.get("llm") or {}).get("temperature", 0.1))
+    judge_llm = build_judge_llm(cfg, judge)
+    embeddings = RelevancyEmbeddings(kb.emb)
 
     faith = Faithfulness(llm=judge_llm)
     recall = ContextRecall(llm=judge_llm)
@@ -199,7 +229,6 @@ async def run_eval(cfg_path: Path, *, dry_run: bool = False) -> None:
     eval_set = load_eval_set(dataset_path)
     rag_rows = [r for r in eval_set if r.get("category") in ("knowledge", "application")]
 
-    done = load_done_ids(results_path)
     todo = [r for r in rag_rows if r["id"] not in done]
     print(f"RAG questions : {len(rag_rows)} total, {len(done)} done, {len(todo)} to run\n")
 
@@ -213,7 +242,7 @@ async def run_eval(cfg_path: Path, *, dry_run: bool = False) -> None:
         except Exception as e:
             print(f"  ERROR on {row['id']}: {type(e).__name__}: {e}")
             continue
-        append_row(results_path, scored)
+        append_row(results_path, {**scored, "models": models})
 
     if results_path.exists():
         final = json.loads(results_path.read_text(encoding="utf-8"))

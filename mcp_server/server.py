@@ -1,24 +1,24 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-import asyncio
-
 from mcp.server.fastmcp import FastMCP
 
 from .config import Settings
-from .knowledge_base import init_knowledge_base
+from .knowledge_base import KnowledgeBase
 from .tools import calculators, retrieval
 
 
-@asynccontextmanager
-async def _lifespan(server: FastMCP) -> AsyncIterator[dict]:
-    settings = Settings()
-    kb = await asyncio.to_thread(init_knowledge_base, settings)
-    yield {"kb": kb}
+def create_app(settings: Settings, kb: KnowledgeBase) -> FastMCP:
+    """Build the server around a loaded knowledge base.
 
+    FastMCP enters the lifespan once per client session, not once per process, so
+    the loading must happen before this.
+    """
 
-def create_app() -> FastMCP:
-    settings = Settings()
+    @asynccontextmanager
+    async def _lifespan(server: FastMCP) -> AsyncIterator[dict]:
+        yield {"kb": kb}
+
     app = FastMCP(
         "smb-cybersecurity-advisor",
         host="0.0.0.0",
@@ -28,6 +28,3 @@ def create_app() -> FastMCP:
     calculators.register(app)
     retrieval.register(app)
     return app
-
-
-mcp = create_app()

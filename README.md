@@ -27,9 +27,9 @@ It exposes all tools as a **standalone MCP HTTP server**, making them available 
 | **Language** | Python 3.11+ |
 | **UI** | Streamlit |
 | **LLM Orchestration** | LangChain + LangGraph (`create_react_agent`) |
-| **LLM Provider** | Groq (`llama-3.3-70b-versatile`) |
+| **Chat model** | Any OpenAI-compatible vendor with tool calling (default: Groq, `openai/gpt-oss-120b`) |
 | **Tool Protocol** | MCP (streamable-HTTP server, port 8001) |
-| **Embeddings** | HuggingFace TEI (`e5-small-v2`, OpenAI-compatible API, port 8002) |
+| **Embeddings** | Any OpenAI-compatible vendor (default model: Qwen3 Embedding 8B) |
 | **Vector Store** | ChromaDB |
 | **Observability** | Langfuse (self-hosted) — traces, spans, token counts |
 | **Trace Storage** | ClickHouse (columnar) + PostgreSQL (metadata) + Redis (queue) |
@@ -45,7 +45,10 @@ smb-cybersecurity-advisor/
 ├── agent/
 │   └── agent.py              # MCPAgent — LangGraph ReAct agent over MCP HTTP
 ├── mcp_server/
-│   └── server.py             # MCP server — all tools, embeddings, and retrieval in one place
+│   ├── server.py             # MCP server
+│   ├── embedding.py          # Calls the embedding vendor
+│   ├── knowledge_base.py     # Loads the knowledge base into ChromaDB and searches it
+│   └── tools/                # Calculator and search tools
 ├── helper/
 │   └── helper.py             # Output rendering and text sanitization
 ├── data/
@@ -57,10 +60,11 @@ smb-cybersecurity-advisor/
 │   ├── configs/              # Eval configs (models, dataset, prompt version)
 │   ├── run_ragas.py          # RAGAS scoring harness (faithfulness, recall, relevancy)
 │   └── summarize.py          # Summary tables across eval runs
+├── vendor.py                 # URL, key and model settings shared by chat and embeddings
 ├── main.py                   # Streamlit application entrypoint
 ├── cli.py                    # CLI entrypoint
 ├── mcp.json                  # MCP client config (Claude Desktop, etc.)
-├── docker-compose.yml        # Full stack — ChromaDB, TEI, Langfuse, MinIO, MCP server, app
+├── docker-compose.yml        # Full stack — ChromaDB, MCP server, app
 ├── Dockerfile                # App container
 └── pyproject.toml            # Dependencies (managed by uv)
 ```
@@ -72,7 +76,8 @@ smb-cybersecurity-advisor/
 - **Python** 3.11+
 - **uv** — [install](https://docs.astral.sh/uv/getting-started/installation/)
 - **Docker** — for running the full stack
-- **Groq API key** — [get one](https://console.groq.com/)
+- **A chat vendor** with an OpenAI-compatible API and a model that supports tool calling. The defaults are for [Groq](https://console.groq.com/).
+- **An embedding vendor** with an OpenAI-compatible API that serves Qwen3 Embedding 8B
 
 ### Environment Variables
 
@@ -83,15 +88,20 @@ cp .env.example .env
 ```
 
 ```env
-# Required
-GROQ_API_KEY=your_groq_api_key_here
+# Chat model
+LLM_BASE_URL=https://api.groq.com/openai/v1
+LLM_API_KEY=                 # required
+LLM_MODEL=openai/gpt-oss-120b
+
+# Embedding model
+EMBEDDING_BASE_URL=          # required
+EMBEDDING_API_KEY=           # required
+EMBEDDING_MODEL=Qwen/Qwen3-Embedding-8B
 
 # Optional — defaults work for Docker Compose and local dev
 CHROMA_HOST=localhost
 CHROMA_PORT=8000
 MCP_SERVER_URL=http://localhost:8001/mcp
-TEI_URL=http://localhost:8002
-TEI_MODEL=intfloat/e5-small-v2
 
 # Langfuse — pre-seeded on first startup, UI at http://localhost:3000
 # LANGFUSE_HOST is read by the Python SDK; Docker Compose injects
@@ -108,6 +118,21 @@ LANGFUSE_S3_ACCESS_KEY=minio
 LANGFUSE_S3_SECRET_KEY=miniosecret
 ```
 
+### Choosing vendors
+
+Chat and embeddings are set separately, so they can come from different vendors. Each base URL is the part before `/chat/completions` or `/embeddings`. `EMBEDDING_MODEL` must match your vendor's own name for the model, because vendors name Qwen3 Embedding 8B differently.
+
+The knowledge base is loaded once for each embedding model, into a ChromaDB collection named after that model. Changing `EMBEDDING_MODEL` loads it again into a new collection and leaves the old one in place. If you set `CHROMA_COLLECTION` yourself, the MCP server refuses to start on a collection made with a different model.
+
+If your vendor rejects large requests, lower `EMBEDDING_BATCH_SIZE` (default 32 passages per request).
+
+### Upgrading from an older version
+
+- Add `EMBEDDING_BASE_URL` and `EMBEDDING_API_KEY` to `.env`, plus `EMBEDDING_MODEL` if your vendor uses another name. `TEI_URL` and `TEI_MODEL` are no longer read.
+- An existing `GROQ_API_KEY` still works for chat. It is used only when `LLM_API_KEY` is empty and `LLM_BASE_URL` points at Groq, so it is never sent to another vendor.
+- If you set `CHROMA_COLLECTION`, remove it or give it a new name.
+- Start with `docker compose up -d --build --remove-orphans`, which also removes the old embedding container. Its `tei_cache` volume is no longer used.
+
 ---
 
 ## Setup
@@ -116,7 +141,7 @@ LANGFUSE_S3_SECRET_KEY=miniosecret
 
 The stack is split into two compose files — core app and observability — so you can run them independently.
 
-**Core only** (ChromaDB, TEI, MCP server, Streamlit):
+**Core only** (ChromaDB, MCP server, Streamlit):
 ```bash
 docker compose up -d
 ```
@@ -126,7 +151,7 @@ docker compose up -d
 docker compose -f docker-compose.yml -f docker-compose.langfuse.yml up -d
 ```
 
-First run takes a few minutes while TEI downloads the embedding model.
+The first start sends all 1,165 passages to your embedding vendor, which the vendor bills for. The MCP server accepts connections, and the app starts, only once every passage is stored. If loading is interrupted, start again and it continues where it stopped. Follow it with `docker compose logs -f mcp-server`.
 
 | Service | URL | Credentials | Compose file |
 |---------|-----|-------------|--------------|
@@ -146,11 +171,9 @@ docker compose -f docker-compose.langfuse.yml down
 
 Langfuse tracing is optional when running locally — the agent skips it if `LANGFUSE_PUBLIC_KEY` or `LANGFUSE_SECRET_KEY` are absent from `.env`. To trace locally, run the full Docker Compose stack and point `LANGFUSE_HOST` at `http://localhost:3000`.
 
-**1. Start ChromaDB and TEI:**
+**1. Start ChromaDB:**
 ```bash
 docker run -p 8000:8000 chromadb/chroma:1.5.9
-docker run -p 8002:80 ghcr.io/huggingface/text-embeddings-inference:cpu-1.9.3 \
-  --model-id intfloat/e5-small-v2 --port 80
 ```
 
 **2. Install dependencies:**
@@ -163,7 +186,7 @@ uv sync
 uv run python -m mcp_server
 ```
 
-**4. Run the app** (in a separate terminal):
+**4. Run the app** (in a separate terminal, once the server is listening):
 ```bash
 uv run streamlit run main.py
 ```
@@ -243,8 +266,8 @@ Calculator questions are skipped — they're tool-use, not RAG.
 
 **Run it:**
 ```bash
-# ChromaDB + TEI must be running (core docker compose is enough)
-docker compose up -d
+# Only ChromaDB must be running
+docker compose up -d chroma
 uv sync --group eval
 uv run python -m eval.run_ragas --config eval/configs/default.yaml
 uv run python eval/summarize.py                  # summary table for every saved run
@@ -252,15 +275,17 @@ uv run python eval/summarize.py                  # summary table for every saved
 
 Per-question scores print to stdout and persist to the config's `results_path`. Questions already in that file are skipped, so an interrupted run can be resumed; use a new path to start over.
 
-> The default config uses Groq `llama-3.3-70b-versatile` as the answerer and `openai/gpt-oss-120b` as the judge, and the project's TEI server for embeddings. `GROQ_API_KEY` must be set.
+The eval uses the app's own `LLM_*` and `EMBEDDING_*` settings. The judge is set in the config: Groq's `qwen/qwen3.8-27b`, chosen because it is a different model from the answerer, which would otherwise mark its own work. It is a Groq preview model and may be withdrawn at short notice. Set `JUDGE_API_KEY` if your chat model is not on Groq; otherwise the chat key is used.
+
+Each saved row records the models used, and a run refuses to continue a file made with other models.
 
 ### Latest results
 
-There is no current baseline. The knowledge base now contains NIST documents only, which changes what retrieval returns, so scores from before that change do not describe the current system. A NIST-only baseline is pending. It cannot be run with the default config on a free or developer Groq account, because Groq [shut down](https://console.groq.com/docs/deprecations) `llama-3.3-70b-versatile` there on August 16, 2026.
+There is no current baseline. The knowledge base now contains NIST documents only, which changes what retrieval returns, so scores from before that change do not describe the current system. A NIST-only baseline is pending.
 
 `data/eval_runs/pre_nist_only_partial.json` holds 36 of the 75 rows from the previous run, kept for reference. It is not a baseline: the other rows were removed, so its averages should not be compared with a new run. `data/eval_results_v1.json` holds 11 rows of an older run for the same reason.
 
-Once a working answer model is configured, record the baseline by running the eval above, checking that all 51 questions were scored, and copying `data/eval_runs/default.json` to `data/eval_runs/baseline.json`.
+Record the baseline by running the eval above, checking that all 51 questions were scored, and copying `data/eval_runs/default.json` to `data/eval_runs/baseline.json`.
 
 ### Prompt versioning
 
@@ -280,11 +305,12 @@ uv run python eval/summarize.py
 | Issue | Solution |
 |-------|----------|
 | `Could not connect to ChromaDB` | Make sure ChromaDB is running on port 8000 |
-| `GROQ_API_KEY not set` | Check your `.env` file or export the variable in your shell |
-| Slow first run | TEI downloads the embedding model on first start — subsequent starts use the cached volume |
-| MCP server fails to start | ChromaDB and TEI must both be reachable before the MCP server starts |
-| TEI stuck in healthcheck | First start downloads the model (~90 MB) — wait up to 2 minutes |
-| Agent can't reach MCP server | Check `MCP_SERVER_URL` in `.env` — default is `http://localhost:8001/mcp` |
+| `LLM_API_KEY is not set` (or another setting) | Add the named setting to `.env` or export it in your shell |
+| MCP server fails to start | Run `docker compose logs mcp-server`; it names the missing setting or shows the embedding vendor's error |
+| `Knowledge base load stopped at ...` | Fix the vendor error shown, then start again to continue |
+| `Collection ... was made with embedding model ...` | Unset `CHROMA_COLLECTION` or give it a new name |
+| Slow first run | The knowledge base is being loaded; later starts skip this |
+| Agent can't reach MCP server | Check that the MCP server has finished loading, then `MCP_SERVER_URL` in `.env` — default is `http://localhost:8001/mcp` |
 | Langfuse login fails | Wipe both Postgres and ClickHouse volumes and restart: `docker compose down && docker volume rm smb-cybersecurity-advisor_langfuse_db smb-cybersecurity-advisor_langfuse_clickhouse && docker compose up -d` |
 | No traces in Langfuse | Verify `LANGFUSE_PUBLIC_KEY`/`LANGFUSE_SECRET_KEY` in `.env` match **Settings → API Keys** in the Langfuse UI |
 
@@ -293,6 +319,7 @@ uv run python eval/summarize.py
 ## Security Notes
 
 - Never commit API keys — keep `.env` in `.gitignore`
-- Rotate `GROQ_API_KEY` regularly
+- Rotate your vendor API keys regularly
+- Questions, and the knowledge base passages, are sent to the vendors you configure
 - The MCP server listens on port 8001 — restrict access if deploying beyond localhost
 - Default Langfuse secrets (`NEXTAUTH_SECRET`, `SALT`, `ENCRYPTION_KEY`) in `.env.example` are placeholders — generate real values before exposing Langfuse beyond localhost

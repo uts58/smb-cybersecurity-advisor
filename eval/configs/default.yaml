@@ -1,19 +1,21 @@
-# Default eval config: the same embedding model and LLM the app ships with.
+# Default eval config: the same models the app is set up with. The answer model
+# comes from the LLM_* settings and the embedding model from EMBEDDING_*.
 # Copy this file to evaluate a different model. Rows already present in
 # results_path are skipped, so use a new path (or delete the file) to re-run.
 run_name: default
-embedding:
-  name: e5-small-v2
-  tei_base_url: http://localhost:8002
-  tei_model: intfloat/e5-small-v2
-  chroma_collection: cyber_knowledge_nist_e5_small
+# To override the app's settings, add an `embedding:` section with `model`
+# and/or `chroma_collection`, or add `model` under `llm`.
 llm:
-  provider: groq
-  model: llama-3.3-70b-versatile
   temperature: 0.1
+# The judge must differ from the answer model, or it would mark its own work.
+# Key: JUDGE_API_KEY, or the chat key when both use the same vendor.
 judge:
-  provider: groq
-  model: openai/gpt-oss-120b
+  base_url: https://api.groq.com/openai/v1
+  model: qwen/qwen3.8-27b  # a Groq preview model: may be withdrawn at short notice
+  # Groq only: keep the model's reasoning out of the JSON that RAGAS parses.
+  # Remove this for other vendors.
+  extra_body:
+    reasoning_format: hidden
 dataset: data/eval_dataset_v2.jsonl
 top_k: 5
 results_path: data/eval_runs/default.json
